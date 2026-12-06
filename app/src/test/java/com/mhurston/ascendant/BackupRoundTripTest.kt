@@ -44,10 +44,12 @@ class BackupRoundTripTest {
         customDistance = "c2:250",
         customMinutes = "c3:45",
         oneOffs = WorkoutDayEntity.encodeOneOffs(
-            listOf(OneOff("Trail run", kcal = 600, distanceMi = 5.0, activityId = "RUN"))
+            listOf(OneOff("Trail run", kcal = 600, distanceMi = 5.0, activityId = "RUN", minutes = 55))
         ),
         passiveSteps = 8000,
-        passiveKcal = 320
+        passiveKcal = 320,
+        walkMinutes = 50,
+        briskStepMinutes = 35
     )
 
     private val exercises = listOf(

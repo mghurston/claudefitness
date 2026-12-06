@@ -16,13 +16,17 @@ data class OneOff(
     val reps: Int = 0,
     /** DistanceActivity name ("WALK"/"RUN"/"BIKE") the distance was logged as, or "" for older
      *  rows / rep-only entries. Remembered so editing re-opens with the right estimate model. */
-    val activityId: String = ""
+    val activityId: String = "",
+    /** Minutes it took, when entered. Only used for the doctor-guideline minutes (see
+     *  Guideline.oneOffMinutes); calories and XP still come from [kcal]. 0 = not entered. */
+    val minutes: Int = 0
 ) {
     /** Short "60 reps · 5.0 mi" subtitle for display; empty when no metrics were recorded.
      *  Distance is shown in the user's units (mi/km); [distanceMi] is always stored in miles. */
     fun metricsLabel(unit: UnitSystem = UnitSystem.IMPERIAL): String = buildList {
         if (reps > 0) add("$reps reps")
         if (distanceMi > 0.0) add(Units.distanceLabel(distanceMi, unit))
+        if (minutes > 0) add("$minutes min")
     }.joinToString(" · ")
 }
 
@@ -79,7 +83,15 @@ data class DayData(
     val passiveSteps: Int = 0,
     /** Active calories banked from Health Connect for this day. Preferred kcal source for
      *  passive burn; when 0 (device reports steps only) we estimate from passiveSteps. */
-    val passiveKcal: Int = 0
+    val passiveKcal: Int = 0,
+    /** Minutes the typed-in [miles] took, when entered. Guideline minutes only. 0 = not entered. */
+    val walkMinutes: Int = 0,
+    /** Minutes Health Connect recorded at a brisk 100+ steps a minute. Guideline minutes only;
+     *  the same steps already earn their calories through [passiveSteps]. */
+    val briskStepMinutes: Int = 0,
+    /** Pinned Cardio customs as guideline minutes (vigorous doubled). Resolved from the
+     *  customs' settings in WorkoutDayEntity.toDayData, like [cardioEquivMiles]. */
+    val customCardioMinutes: Double = 0.0
 ) {
     val strengthReps: Int get() = pushups + squats + legLifts + calfRaises + curls
     /** Reps from pinned custom exercises, counted as strength-equivalent for burn. */
@@ -259,9 +271,11 @@ enum class CardioRate(val label: String, val kcalPerKgPerMile: Double) {
 /** Effort for a MINUTES-mode cardio custom, as a MET. Same formula the built-in bike (8.0) and
  *  swim (7.0) use: kcal/min = MET x 3.5 x kg / 200. */
 enum class CardioIntensity(val label: String, val met: Double) {
-    LIGHT("Light", 4.0),
+    // Labels match how the doctor-guideline minutes count them (Guideline.intensityMultiplier):
+    // Easy and Moderate once, Vigorous double. The METs, and so the calories and XP, are unchanged.
+    LIGHT("Easy", 4.0),
     MODERATE("Moderate", 6.0),
-    HARD("Hard", 9.0)
+    HARD("Vigorous", 9.0)
 }
 
 /** A user-defined supplementary exercise (e.g. "Pull-ups", "Plank seconds").

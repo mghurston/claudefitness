@@ -60,7 +60,12 @@ data class WorkoutDayEntity(
     /** Steps banked from Health Connect for this day (overwritten on each sync, never summed). */
     val passiveSteps: Int = 0,
     /** Active calories banked from Health Connect for this day (preferred passive kcal source). */
-    val passiveKcal: Int = 0
+    val passiveKcal: Int = 0,
+    /** Minutes the typed-in [miles] took, when entered (doctor-guideline minutes only). */
+    val walkMinutes: Int = 0,
+    /** Health Connect minutes at 100+ steps a minute (doctor-guideline minutes only).
+     *  Overwritten on each sync, like [passiveSteps]. */
+    val briskStepMinutes: Int = 0
 ) {
     /**
      * @param specs customExerciseId -> its definition (category, and for Cardio how it is
@@ -95,7 +100,12 @@ data class WorkoutDayEntity(
             // this field, but a rowed or cycled mile must never count as a walked one.
             cardioEquivMiles = cardioEquivMiles(specs),
             passiveSteps = passiveSteps,
-            passiveKcal = passiveKcal
+            passiveKcal = passiveKcal,
+            walkMinutes = walkMinutes,
+            briskStepMinutes = briskStepMinutes,
+            customCardioMinutes = cardioAmounts(specs).entries.sumOf { (id, amount) ->
+                specs[id]?.let { com.mhurston.ascendant.domain.Guideline.customMinutes(it, amount) } ?: 0.0
+            }
         )
     }
 
@@ -213,7 +223,7 @@ data class WorkoutDayEntity(
         private const val ONEOFF_UNIT = ''   // between a one-off's name and its kcal
         private const val ONEOFF_RECORD = '' // between one-off entries
 
-        // Record layout: name <US> kcal <US> distanceMi <US> reps <US> activityId. Older rows
+        // Record layout: name <US> kcal <US> distanceMi <US> reps <US> activityId <US> minutes. Older rows
         // wrote fewer fields — decode tolerates the missing ones so existing logs still resolve.
         fun decodeOneOffs(encoded: String): List<OneOff> =
             if (encoded.isBlank()) emptyList() else encoded.split(ONEOFF_RECORD).mapNotNull { rec ->
@@ -225,7 +235,8 @@ data class WorkoutDayEntity(
                 val distanceMi = parts.getOrNull(2)?.toDoubleOrNull() ?: 0.0
                 val reps = parts.getOrNull(3)?.toIntOrNull() ?: 0
                 val activityId = parts.getOrNull(4)?.trim().orEmpty()
-                OneOff(name, kcal, distanceMi, reps, activityId)
+                val minutes = parts.getOrNull(5)?.toIntOrNull() ?: 0
+                OneOff(name, kcal, distanceMi, reps, activityId, minutes)
             }
 
         fun encodeOneOffs(list: List<OneOff>): String =
@@ -233,7 +244,7 @@ data class WorkoutDayEntity(
                 // Strip delimiter chars from the name so the encoding stays unambiguous.
                 val safe = o.name.replace(ONEOFF_UNIT, ' ').replace(ONEOFF_RECORD, ' ').trim()
                 "$safe$ONEOFF_UNIT${o.kcal}$ONEOFF_UNIT${o.distanceMi}$ONEOFF_UNIT${o.reps}" +
-                    "$ONEOFF_UNIT${o.activityId}"
+                    "$ONEOFF_UNIT${o.activityId}$ONEOFF_UNIT${o.minutes}"
             }
     }
 }

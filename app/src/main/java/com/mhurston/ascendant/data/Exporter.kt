@@ -162,6 +162,8 @@ object Exporter {
             sb.append("\"oneOffs\": \"${esc(d.oneOffs)}\", ")
             sb.append("\"passiveSteps\": ${d.passiveSteps}, ")
             sb.append("\"passiveKcal\": ${d.passiveKcal}, ")
+            sb.append("\"walkMinutes\": ${d.walkMinutes}, ")
+            sb.append("\"briskStepMinutes\": ${d.briskStepMinutes}, ")
             sb.append("\"notes\": \"${esc(d.notes)}\"}")
             sb.append(if (i < sorted.lastIndex) ",\n" else "\n")
         }
@@ -213,7 +215,9 @@ object Exporter {
                         customMinutes = d.optString("customMinutes", ""),
                         oneOffs = d.optString("oneOffs", ""),
                         passiveSteps = d.optInt("passiveSteps", 0),
-                        passiveKcal = d.optInt("passiveKcal", 0)
+                        passiveKcal = d.optInt("passiveKcal", 0),
+                        walkMinutes = d.optInt("walkMinutes", 0),
+                        briskStepMinutes = d.optInt("briskStepMinutes", 0)
                     )
                 )
             }

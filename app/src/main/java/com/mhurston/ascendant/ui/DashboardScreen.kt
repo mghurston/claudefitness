@@ -55,6 +55,7 @@ fun DashboardScreen(
     state: UiState,
     onAddReps: (ExerciseKind, Int) -> Unit,
     onAddMiles: (Double) -> Unit,
+    onSetWalkMinutes: (Int) -> Unit = {},
     onQuickLog: () -> Unit,
     onResetToday: () -> Unit,
     onToggleFavVideo: (String) -> Unit,
@@ -246,6 +247,8 @@ fun DashboardScreen(
             CardioGoalHeader(kcal = cardioKcal, target = cardioTarget)
             WalkingRow(
                 treadmillMiles = today.miles,
+                walkMinutes = today.walkMinutes,
+                onSetWalkMinutes = onSetWalkMinutes,
                 trackedMiles = today.trackedMiles,
                 steps = today.passiveSteps,
                 kcalPerMile = com.mhurston.ascendant.domain.Calories
@@ -702,6 +705,8 @@ private fun MinuteControls(minutes: Int, onAdd: (Int) -> Unit) {
 @Composable
 private fun WalkingRow(
     treadmillMiles: Double,
+    walkMinutes: Int,
+    onSetWalkMinutes: (Int) -> Unit,
     trackedMiles: Double,
     steps: Int,
     kcalPerMile: Double,
@@ -762,6 +767,27 @@ private fun WalkingRow(
             }
             Spacer(Modifier.height(8.dp))
             MileControls(miles = treadmillMiles, onAdd = onAdd)
+            // Optional: how long those miles took. Only the Log tab's doctor-guideline minutes
+            // read it (a fast 4.5+ mph walk counts double); calories and XP come from the miles.
+            if (treadmillMiles > 0) {
+                Spacer(Modifier.height(10.dp))
+                var minText by remember(walkMinutes) {
+                    mutableStateOf(if (walkMinutes > 0) walkMinutes.toString() else "")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1.4f)) {
+                        Caption("Time for these miles (optional)")
+                        Caption(if (walkMinutes > 0) "$walkMinutes min" else "not entered",
+                            color = if (walkMinutes > 0) AuraCyan else TextDim)
+                    }
+                    NumberField(minText, { minText = it }, "Min", decimal = false,
+                        modifier = Modifier.weight(1f))
+                    AddBtn("Set", Modifier.weight(0.8f)) {
+                        onSetWalkMinutes(minText.toIntOrNull() ?: 0)
+                    }
+                }
+            }
         }
     }
 }
@@ -1090,6 +1116,9 @@ internal fun OneOffDialog(
     var activity by remember {
         mutableStateOf(com.mhurston.ascendant.domain.DistanceActivity.forId(initial?.activityId ?: ""))
     }
+    var minutesText by remember {
+        mutableStateOf(initial?.minutes?.takeIf { it > 0 }?.toString() ?: "")
+    }
     var pin by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
 
@@ -1164,6 +1193,17 @@ internal fun OneOffDialog(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                // Time only feeds the doctor-guideline minutes on the Log tab; calories (XP)
+                // still come from reps/distance or the number typed below.
+                androidx.compose.material3.OutlinedTextField(
+                    value = minutesText,
+                    onValueChange = { v -> minutesText = v.filter { it.isDigit() }.take(4) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text("Minutes (optional)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.OutlinedTextField(
                     value = kcalText,
                     onValueChange = { v -> kcalText = v.filter { it.isDigit() }.take(5) },
@@ -1209,7 +1249,8 @@ internal fun OneOffDialog(
                     else onAdd(
                         com.mhurston.ascendant.domain.OneOff(
                             name.trim(), finalKcal, miles, reps,
-                            activityId = if (miles > 0.0) activity.name else ""
+                            activityId = if (miles > 0.0) activity.name else "",
+                            minutes = minutesText.toIntOrNull() ?: 0
                         ),
                         pin
                     )

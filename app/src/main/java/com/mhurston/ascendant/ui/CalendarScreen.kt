@@ -54,6 +54,7 @@ fun CalendarScreen(
     modifier: Modifier = Modifier,
     onSetConsumed: (String, Int) -> Unit = { _, _ -> },
     onSetWeight: (String, Double) -> Unit = { _, _ -> },
+    onSetWalkMinutes: (String, Int) -> Unit = { _, _ -> },
     onAddCustomReps: (String, String, Int) -> Unit = { _, _, _ -> },
     onAddCustomDistance: (String, String, Double) -> Unit = { _, _, _ -> },
     onAddCustomMinutes: (String, String, Int) -> Unit = { _, _, _ -> },
@@ -105,6 +106,9 @@ fun CalendarScreen(
             consumedLoggedToday = (ent?.caloriesConsumed ?: -1) >= 0,
             onAddReps = { kind, delta -> onAddReps(date.toString(), kind, delta) },
             onAddMiles = { delta -> onAddMiles(date.toString(), delta) },
+            onSetWalkMinutes = { m -> onSetWalkMinutes(date.toString(), m) },
+            guidelineMinutes = com.mhurston.ascendant.domain.Guideline
+                .minutes(state.profile, dayForBurn).roundToInt(),
             onReset = { onResetDay(date.toString()) },
             onSetConsumed = { v -> onSetConsumed(date.toString(), v) },
             onSetWeight = { kg -> onSetWeight(date.toString(), kg) },
@@ -163,9 +167,124 @@ fun CalendarScreen(
 
         Spacer(Modifier.height(16.dp))
         LegendRow()
+        Spacer(Modifier.height(20.dp))
+
+        val summary = remember(state.dayData, state.profile, month, today) {
+            com.mhurston.ascendant.domain.LogStats.summarize(month, today, state.dayData, state.profile)
+        }
+        val monthName = month.month.getDisplayName(TextStyle.FULL, monthLocale)
+        val metric = unitSystem == com.mhurston.ascendant.domain.UnitSystem.METRIC
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (summary.lowestWeek == null) {
+                Caption("Weekly rows appear once a full Sun-Sat week in $monthName is over.")
+            } else {
+                StatsCard("Lowest week", summary.lowestWeek, perDay = true)
+                StatsCard("Highest week", summary.highestWeek!!, perDay = true)
+            }
+            StatsCard("Last 7 days", summary.last7, perDay = true)
+            summary.month?.let { m ->
+                StatsCard("$monthName total", m, perDay = false, showNet = true, metric = metric)
+            }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
+
+/** One row of the Log stats: cardio kcal and strength reps against goal, as a daily average
+ *  ([perDay]) or a straight total. The month row adds the calorie gain/loss. */
+@Composable
+private fun StatsCard(
+    title: String,
+    s: com.mhurston.ascendant.domain.PeriodStats,
+    perDay: Boolean,
+    showNet: Boolean = false,
+    metric: Boolean = false
+) {
+    val range = if (s.start.month == s.end.month)
+        "${s.start.monthShort()} ${s.start.dayOfMonth}-${s.end.dayOfMonth}"
+    else "${s.start.monthShort()} ${s.start.dayOfMonth} - ${s.end.monthShort()} ${s.end.dayOfMonth}"
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(com.mhurston.ascendant.ui.theme.PanelAlt).padding(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = AuraCyan,
+                    fontWeight = FontWeight.Bold)
+                Caption("$range · ${com.mhurston.ascendant.domain.Progression.completionPct(s.avgCompletion)}% avg")
+            }
+            val suffix = if (perDay) " a day" else ""
+            val cardio = if (perDay) s.avgCardioKcal else s.cardioKcal
+            val cardioGoal = if (perDay) s.avgCardioGoalKcal else s.cardioGoalKcal
+            val reps = if (perDay) s.avgStrengthReps else s.strengthReps.toDouble()
+            val repsGoal = if (perDay) s.avgStrengthGoalReps else s.strengthGoalReps.toDouble()
+            GoalLine("Cardio", cardio, cardioGoal, "kcal$suffix")
+            GoalLine("Strength", reps, repsGoal, "reps$suffix")
+            // Doctor's guideline (Kaiser / CDC): 150-300 moderate cardio minutes and 2+
+            // strength days a week. Months show the weekly average.
+            Spacer(Modifier.height(4.dp))
+            Caption(if (perDay) "Doctor guideline (per week)" else "Doctor guideline (weekly average)")
+            val mins = s.minutesPerWeek
+            val sDays = s.strengthDaysPerWeek
+            GuidelineLine("Cardio", "${mins.roundToInt()} / 150 min",
+                com.mhurston.ascendant.domain.Guideline.cardioStatus(mins))
+            GuidelineLine("Strength",
+                "${if (perDay) sDays.roundToInt().toString() else "%.1f".format(Locale.US, sDays)} / 2 days",
+                com.mhurston.ascendant.domain.Guideline.strengthStatus(sDays))
+            if (showNet) {
+                if (s.foodDays == 0) {
+                    StatLine("Calories", "no food logged", TextDim)
+                } else {
+                    val net = s.netKcal.roundToInt()
+                    val bodyUnits = kotlin.math.abs(s.netKcal) / if (metric) 7700.0 else 3500.0
+                    val unit = if (metric) "kg" else "lb"
+                    val verb = if (net <= 0) "lost" else "gained"
+                    StatLine(
+                        if (net <= 0) "Calorie deficit" else "Calorie surplus",
+                        "${if (net > 0) "+" else ""}${"%,d".format(Locale.US, net)} kcal · " +
+                            "~${"%.1f".format(Locale.US, bodyUnits)} $unit $verb",
+                        if (net <= 0) AuraCyan else com.mhurston.ascendant.ui.theme.DangerRed
+                    )
+                    if (s.foodDays < s.days) Caption("Food logged on ${s.foodDays} of ${s.days} days")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalLine(label: String, value: Double, goal: Double, unit: String) {
+    val pct = if (goal <= 0.0) 0 else kotlin.math.floor(value / goal * 100).toInt()
+    StatLine(
+        label,
+        "${"%,d".format(Locale.US, value.roundToInt())} / ${"%,d".format(Locale.US, goal.roundToInt())} $unit · $pct%",
+        if (pct >= 100) XpGold else MaterialTheme.colorScheme.onSurface
+    )
+}
+
+@Composable
+private fun GuidelineLine(label: String, value: String, status: com.mhurston.ascendant.domain.GuidelineStatus) {
+    val (word, color) = when (status) {
+        com.mhurston.ascendant.domain.GuidelineStatus.UNDER -> "under" to com.mhurston.ascendant.ui.theme.DangerRed
+        com.mhurston.ascendant.domain.GuidelineStatus.MEETING -> "meeting" to AuraCyan
+        com.mhurston.ascendant.domain.GuidelineStatus.OVER -> "over" to XpGold
+    }
+    StatLine(label, "$value · $word", color)
+}
+
+@Composable
+private fun StatLine(label: String, value: String, color: Color) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically) {
+        Caption(label)
+        Text(value, style = MaterialTheme.typography.labelMedium, color = color,
+            fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun LocalDate.monthShort(): String =
+    month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 @Composable
 private fun MonthGrid(
@@ -287,6 +406,8 @@ private fun DayEditorDialog(
     onAddReps: (ExerciseKind, Int) -> Unit,
     onAddMiles: (Double) -> Unit,
     onReset: () -> Unit,
+    onSetWalkMinutes: (Int) -> Unit = {},
+    guidelineMinutes: Int = 0,
     onSetConsumed: (Int) -> Unit = {},
     onSetWeight: (Double) -> Unit = {},
     carriedWeightKg: Double = 0.0,
@@ -405,6 +526,11 @@ private fun DayEditorDialog(
                     TrackedWalkRow(steps = e.passiveSteps, trackedMiles = e.trackedMiles)
                 }
                 MilesEditRow(e.miles, onAdd = onAddMiles)
+                if (e.miles > 0.0 || e.walkMinutes > 0) {
+                    EditRow("Time for those miles (min, optional)", e.walkMinutes) { delta ->
+                        onSetWalkMinutes((e.walkMinutes + delta).coerceAtLeast(0))
+                    }
+                }
                 if (e.passiveSteps > 0) {
                     ReadOnlyRow("Total walking", "${"%.1f".format(Locale.US, scored.walkMiles)} mi")
                 }
@@ -439,6 +565,12 @@ private fun DayEditorDialog(
                 // Calories burned by activity this day (gross) — read-only, computed from the
                 // logged work + tracked steps, so history shows the full picture.
                 ReadOnlyRow("Calories burned", "$caloriesBurned kcal")
+                // Doctor-guideline minutes for this day (vigorous counted double); the brisk
+                // part comes from Health Connect minutes at 100+ steps a minute.
+                ReadOnlyRow("Guideline minutes", "$guidelineMinutes min")
+                if (e.briskStepMinutes > 0) {
+                    Caption("includes ${e.briskStepMinutes} brisk walking min from steps")
+                }
                 val metric = unitSystem == com.mhurston.ascendant.domain.UnitSystem.METRIC
                 val wUnit = if (metric) "kg" else "lb"
                 val shownWeight = if (carriedWeightKg > 0.0) {

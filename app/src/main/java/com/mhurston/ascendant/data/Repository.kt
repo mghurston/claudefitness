@@ -31,6 +31,8 @@ class Repository private constructor(
     suspend fun setReminderEnabled(on: Boolean) = profileStore.setReminderEnabled(on)
     suspend fun setPassiveSyncEnabled(on: Boolean) = profileStore.setPassiveSyncEnabled(on)
     suspend fun setLastPassiveSync(instant: String) = profileStore.setLastPassiveSync(instant)
+    val briskBackfillDone: Flow<Boolean> = profileStore.briskBackfillDone
+    suspend fun setBriskBackfillDone() = profileStore.setBriskBackfillDone()
 
     /** Atomically read-modify-write one day under the day-write lock. All mutations of a
      *  day row — user edits and passive banking alike — must go through here. */
@@ -44,8 +46,19 @@ class Repository private constructor(
     /** Overwrite a day's passive (Health Connect) totals, preserving everything else logged.
      *  Overwrite-not-add: each sync re-reads the authoritative aggregate, so re-syncing the
      *  same day can never double count. */
-    suspend fun bankPassive(date: String, steps: Int, kcal: Int) = updateDay(date) { cur ->
-        cur.copy(passiveSteps = steps.coerceAtLeast(0), passiveKcal = kcal.coerceAtLeast(0))
+    suspend fun bankPassive(date: String, steps: Int, kcal: Int, briskMinutes: Int) = updateDay(date) { cur ->
+        cur.copy(passiveSteps = steps.coerceAtLeast(0), passiveKcal = kcal.coerceAtLeast(0),
+            briskStepMinutes = briskMinutes.coerceAtLeast(0))
+    }
+
+    /** Backfill only the brisk-minute count for an older day, leaving its steps and calories
+     *  alone (they may have come from a restored backup Health Connect no longer has). Skips
+     *  days with no row so a backfill never creates "logged" days. */
+    suspend fun bankBriskMinutes(date: String, minutes: Int) {
+        dayWrites.withLock {
+            val cur = dao.getDay(date) ?: return
+            if (cur.briskStepMinutes != minutes) dao.upsert(cur.copy(briskStepMinutes = minutes.coerceAtLeast(0)))
+        }
     }
     suspend fun setUnitSystem(u: com.mhurston.ascendant.domain.UnitSystem) = profileStore.setUnitSystem(u)
     suspend fun setAvatar(a: com.mhurston.ascendant.domain.Avatar) = profileStore.setAvatar(a)
@@ -75,7 +88,8 @@ class Repository private constructor(
      *  sync back-window can't restore them for older days. */
     suspend fun resetDay(date: String) = updateDay(date) { cur ->
         WorkoutDayEntity(date = date)
-            .copy(passiveSteps = cur.passiveSteps, passiveKcal = cur.passiveKcal)
+            .copy(passiveSteps = cur.passiveSteps, passiveKcal = cur.passiveKcal,
+                briskStepMinutes = cur.briskStepMinutes)
     }
 
     suspend fun saveProfile(p: Profile) = profileStore.saveProfile(p)

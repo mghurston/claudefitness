@@ -24,6 +24,8 @@ object PassiveSync {
     private const val WORK_NAME = "ascendant_passive_sync"
     /** Re-read today + the previous days to absorb late wearable/app backfill. */
     private const val BACK_WINDOW_DAYS = 2L
+    /** How far back the one-time brisk-minute backfill reaches. */
+    private const val BACKFILL_DAYS = 30L
 
     /** Run one sync now. Safe to call anytime: no-ops unless enabled, available, and permitted. */
     suspend fun sync(context: Context): Boolean {
@@ -36,7 +38,22 @@ object PassiveSync {
         val start = today.minusDays(BACK_WINDOW_DAYS)
         val daily = runCatching { HealthConnect.readDaily(client, start, today) }.getOrNull() ?: return false
         for (d in daily) {
-            repo.bankPassive(d.date.toString(), d.steps, d.kcal)
+            // A failed minute read banks 0 rather than skipping the day's steps.
+            val brisk = runCatching { HealthConnect.readBriskMinutes(client, d.date) }.getOrDefault(0)
+            repo.bankPassive(d.date.toString(), d.steps, d.kcal, brisk)
+        }
+        // One time: fill brisk minutes for the 30 days before the normal window (about as far
+        // back as Health Connect lets an app read), so recent weeks show them too. Only the
+        // minute count is written; those days' steps and calories are left alone.
+        if (!repo.briskBackfillDone.first()) {
+            val ok = runCatching {
+                var day = start.minusDays(1)
+                while (!day.isBefore(today.minusDays(BACKFILL_DAYS))) {
+                    repo.bankBriskMinutes(day.toString(), HealthConnect.readBriskMinutes(client, day))
+                    day = day.minusDays(1)
+                }
+            }.isSuccess
+            if (ok) repo.setBriskBackfillDone()
         }
         repo.setLastPassiveSync(Instant.now().toString())
         return true

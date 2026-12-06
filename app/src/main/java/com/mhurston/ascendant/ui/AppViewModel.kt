@@ -45,6 +45,8 @@ data class UiState(
      *  -1 = nothing entered anywhere yet; 0 = a fasting day. */
     val todayConsumed: Int = -1,
     val days: List<WorkoutDayEntity> = emptyList(),
+    /** The whole log after carry-forward: the exact DayData the XP engine scored. */
+    val dayData: List<DayData> = emptyList(),
     val derivedByDate: Map<LocalDate, DayDerived> = emptyMap(),
     val profile: Profile = Profile(),
     val achievements: List<AchStatus> = emptyList(),
@@ -118,6 +120,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 todayDerived = full.derived[today] ?: DayDerived(0.0, 0L),
                 todayConsumed = todayData.caloriesConsumed,
                 days = days,
+                dayData = dayData,
                 derivedByDate = full.derived,
                 profile = profile,
                 achievements = full.achievements,
@@ -368,6 +371,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addMilesForDate(date: String, delta: Double) = mutateDay(date) { cur ->
         cur.copy(miles = (cur.miles + delta).coerceAtLeast(0.0))
     }
+
+    /** How long the typed-in miles took (0 = not entered). Doctor-guideline minutes only. */
+    fun setWalkMinutesForDate(date: String, minutes: Int) = mutateDay(date) { cur ->
+        cur.copy(walkMinutes = minutes.coerceAtLeast(0))
+    }
+
+    fun setWalkMinutes(minutes: Int) = setWalkMinutesForDate(todayStr(), minutes)
 
     fun resetDay(date: String) {
         viewModelScope.launch { repo.resetDay(date) }

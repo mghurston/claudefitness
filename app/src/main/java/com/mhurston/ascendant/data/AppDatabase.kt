@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WorkoutDayEntity::class], version = 12, exportSchema = false)
+@Database(entities = [WorkoutDayEntity::class], version = 13, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
@@ -96,6 +96,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // v12 → v13: doctor-guideline minutes. "walkMinutes" = how long typed-in miles took
+        // (0 = not entered); "briskStepMinutes" = Health Connect minutes at 100+ steps/min.
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE workout_day ADD COLUMN walkMinutes INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE workout_day ADD COLUMN briskStepMinutes INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -105,7 +114,7 @@ abstract class AppDatabase : RoomDatabase() {
                 ).addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-                    MIGRATION_11_12
+                    MIGRATION_11_12, MIGRATION_12_13
                 ).build().also { INSTANCE = it }
             }
     }

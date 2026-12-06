@@ -10,6 +10,25 @@ it was before. That is the whole point of keeping it.
 
 ---
 
+## v0.6.9 - 2026-12-05
+**Log tab stats.** Under the calendar: Lowest week and Highest week (the month's finished
+Sun-Sat weeks, ranked by average completion), Last 7 days, and the month total. Each shows
+cardio kcal and strength reps against goal (daily average, or totals for the month); the month
+adds calorie surplus/deficit (eaten minus maintenance minus activity, food-logged days only)
+and its rough lb/kg equivalent. Display only; `domain/LogStats.kt`.
+**Doctor guideline row** on each card: cardio minutes vs 150 a week and strength days vs 2
+(Kaiser / CDC: 150-300 moderate minutes, vigorous counts double, plus 2+ strength days).
+Under / meeting / over. Minutes come from `domain/Guideline.kt`, the same rules for every user:
+Health Connect minutes at 100+ steps/min (new one-minute step read, plus a one-time 30-day
+backfill); typed-in walking at 3 mph, or the entered time (4.5+ mph counts double); bike and
+swim minutes once (effort unknown); running double; timed customs by label; one-offs by entered
+minutes, distance, or calories. Light activity still earns XP but adds no minutes.
+**New optional inputs:** time for typed-in walking miles (Train tab walking card, Log day
+editor) and a Minutes field on one-offs. DB v13 adds `walkMinutes` and `briskStepMinutes`;
+backups carry both. **Timed custom intensity labels** renamed Light / Moderate / Hard to
+Easy / Moderate / Vigorous (same METs, so calories and XP are unchanged).
+**XP, levels, completion, achievements and the 10,000-step ring are unchanged.**
+
 ## v0.6.8 - 2026-11-16
 **Activity is paid once; food is scored against maintenance.** Diet XP was
 `(BMR + activity burn) - eaten`, so every burned calorie paid twice: once as activity XP and

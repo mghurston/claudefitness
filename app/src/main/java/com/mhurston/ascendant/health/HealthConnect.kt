@@ -6,14 +6,17 @@ import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import java.time.Duration
 import java.time.LocalDate
 import java.time.Period
 import kotlin.math.roundToInt
 
-/** One day's passive totals read from Health Connect. */
-data class PassiveDay(val date: LocalDate, val steps: Int, val kcal: Int)
+/** One day's passive totals read from Health Connect. [briskMinutes] = minutes at a brisk
+ *  100+ steps a minute, for the doctor-guideline minutes. */
+data class PassiveDay(val date: LocalDate, val steps: Int, val kcal: Int, val briskMinutes: Int = 0)
 
 /**
  * Thin wrapper over the Health Connect client. We only ever READ aggregated daily totals
@@ -66,6 +69,27 @@ object HealthConnect {
             val kcal = bucket.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]
                 ?.inKilocalories?.roundToInt() ?: 0
             PassiveDay(bucket.startTime.toLocalDate(), steps, kcal)
+        }
+    }
+
+    /**
+     * Minutes on [date] with at least [com.mhurston.ascendant.domain.Guideline.BRISK_STEPS_PER_MINUTE]
+     * steps, read as one-minute step buckets. Health Connect spreads a longer step record
+     * evenly across the minutes it covers, so a steady 10-minute walk reads as 10 brisk minutes.
+     * One day per call (1,440 buckets) to keep each request small.
+     */
+    suspend fun readBriskMinutes(client: HealthConnectClient, date: LocalDate): Int {
+        val request = AggregateGroupByDurationRequest(
+            metrics = setOf(StepsRecord.COUNT_TOTAL),
+            timeRangeFilter = TimeRangeFilter.between(
+                date.atStartOfDay(),
+                date.plusDays(1).atStartOfDay()
+            ),
+            timeRangeSlicer = Duration.ofMinutes(1)
+        )
+        return client.aggregateGroupByDuration(request).count { bucket ->
+            (bucket.result[StepsRecord.COUNT_TOTAL] ?: 0L) >=
+                com.mhurston.ascendant.domain.Guideline.BRISK_STEPS_PER_MINUTE
         }
     }
 }
