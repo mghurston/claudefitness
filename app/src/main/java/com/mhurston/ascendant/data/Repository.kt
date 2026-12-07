@@ -4,6 +4,7 @@ import android.content.Context
 import com.mhurston.ascendant.domain.Profile
 import com.mhurston.ascendant.domain.VideoLink
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -51,6 +52,10 @@ class Repository private constructor(
             briskStepMinutes = briskMinutes.coerceAtLeast(0))
     }
 
+    /** Days that have Health Connect steps but no brisk minutes yet: the brisk backfill's work list. */
+    suspend fun stepDaysWithoutBriskMinutes(): List<String> =
+        dao.observeAll().first().filter { it.passiveSteps > 0 && it.briskStepMinutes == 0 }.map { it.date }
+
     /** Backfill only the brisk-minute count for an older day, leaving its steps and calories
      *  alone (they may have come from a restored backup Health Connect no longer has). Skips
      *  days with no row so a backfill never creates "logged" days. */
@@ -88,6 +93,15 @@ class Repository private constructor(
      *  sync back-window can't restore them for older days. */
     suspend fun resetDay(date: String) = updateDay(date) { cur ->
         WorkoutDayEntity(date = date)
+            .copy(passiveSteps = cur.passiveSteps, passiveKcal = cur.passiveKcal,
+                briskStepMinutes = cur.briskStepMinutes)
+    }
+
+    /** Put a day back the way it was when the day editor opened ([snapshot], or empty when
+     *  the day had no row). Health Connect totals are kept from the current row, since a sync
+     *  may have refreshed them while the editor was open. */
+    suspend fun restoreDay(date: String, snapshot: WorkoutDayEntity?) = updateDay(date) { cur ->
+        (snapshot ?: WorkoutDayEntity(date = date))
             .copy(passiveSteps = cur.passiveSteps, passiveKcal = cur.passiveKcal,
                 briskStepMinutes = cur.briskStepMinutes)
     }

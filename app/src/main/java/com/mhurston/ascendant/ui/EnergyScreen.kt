@@ -296,8 +296,14 @@ private fun ReminderCard(enabled: Boolean, onSet: (Boolean) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionHeader("Daily reminder")
-                    Caption("Fires at UTC midnight (≈5 PM Pacific) — stronger on Wed/Fri/Sat. " +
-                        "Local only, no internet.")
+                    // The reminder fires at 00:00 UTC; show that instant on the phone's clock,
+                    // which moves an hour with daylight saving.
+                    val localTime = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)
+                        .atStartOfDay(java.time.ZoneOffset.UTC)
+                        .withZoneSameInstant(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US))
+                    Caption("Fires daily at $localTime your time (UTC midnight), stronger on " +
+                        "Wed/Fri/Sat. Local only, no internet.")
                 }
                 Switch(
                     checked = enabled,

@@ -51,6 +51,7 @@ fun CalendarScreen(
     onAddReps: (String, ExerciseKind, Int) -> Unit,
     onAddMiles: (String, Double) -> Unit,
     onResetDay: (String) -> Unit,
+    onRestoreDay: (String, WorkoutDayEntity?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     onSetConsumed: (String, Int) -> Unit = { _, _ -> },
     onSetWeight: (String, Double) -> Unit = { _, _ -> },
@@ -88,6 +89,8 @@ fun CalendarScreen(
         val carriedConsumed = sortedDays.lastOrNull { it.date <= dateStr && it.caloriesConsumed >= 0 }
             ?.caloriesConsumed ?: -1
         val ent = byDate[dateStr]
+        // The day as it was when the editor opened, so "Undo changes" can put it back.
+        val snapshot = remember(dateStr) { ent }
         // Day's gross activity burn, computed with the carried-forward weight so the number
         // matches the day's XP/energy math (weightFor uses day.weightKg when > 0).
         val dayForBurn = (ent ?: WorkoutDayEntity(date = dateStr)).toDayData(state.customSpecs)
@@ -110,6 +113,8 @@ fun CalendarScreen(
             guidelineMinutes = com.mhurston.ascendant.domain.Guideline
                 .minutes(state.profile, dayForBurn).roundToInt(),
             onReset = { onResetDay(date.toString()) },
+            canUndo = ent != snapshot,
+            onUndo = { onRestoreDay(dateStr, snapshot) },
             onSetConsumed = { v -> onSetConsumed(date.toString(), v) },
             onSetWeight = { kg -> onSetWeight(date.toString(), kg) },
             customExercises = state.allCustomExercises,
@@ -173,32 +178,48 @@ fun CalendarScreen(
             com.mhurston.ascendant.domain.LogStats.summarize(month, today, state.dayData, state.profile)
         }
         val monthName = month.month.getDisplayName(TextStyle.FULL, monthLocale)
-        val metric = unitSystem == com.mhurston.ascendant.domain.UnitSystem.METRIC
+        SectionHeader("$monthName stats")
+        Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (summary.lowestWeek == null) {
-                Caption("Weekly rows appear once a full Sun-Sat week in $monthName is over.")
+            if (summary.month == null) {
+                Caption("No finished, tracked days in $monthName.")
+            } else if (summary.lowestWeek == null) {
+                Caption("Weekly rows appear once a tracked Sun-Sat week in $monthName is over.")
             } else {
-                StatsCard("Lowest week", summary.lowestWeek, perDay = true)
-                StatsCard("Highest week", summary.highestWeek!!, perDay = true)
+                if (summary.weekCount == 1) {
+                    // One finished week is both the lowest and the highest: show it once.
+                    StatsCard("Only finished week", summary.lowestWeek, perDay = true)
+                } else {
+                    StatsCard("Lowest week", summary.lowestWeek, perDay = true)
+                    StatsCard("Highest week", summary.highestWeek!!, perDay = true)
+                }
             }
-            StatsCard("Last 7 days", summary.last7, perDay = true)
             summary.month?.let { m ->
-                StatsCard("$monthName total", m, perDay = false, showNet = true, metric = metric)
+                StatsCard("$monthName total", m, perDay = false)
             }
         }
+        Spacer(Modifier.height(20.dp))
+        // Last 7 days: its own section, the 7 finished days before today. It does not move when
+        // the calendar pages to another month.
+        val last7 = remember(state.dayData, state.profile, today) {
+            com.mhurston.ascendant.domain.LogStats.last7(today, state.dayData, state.profile)
+        }
+        SectionHeader("Recent")
+        Spacer(Modifier.height(8.dp))
+        if (last7 == null) Caption("Shows once a full day has been tracked.")
+        else StatsCard("Last 7 days", last7, perDay = true)
+
         Spacer(Modifier.height(24.dp))
     }
 }
 
 /** One row of the Log stats: cardio kcal and strength reps against goal, as a daily average
- *  ([perDay]) or a straight total. The month row adds the calorie gain/loss. */
+ *  ([perDay]) or a straight total. */
 @Composable
 private fun StatsCard(
     title: String,
     s: com.mhurston.ascendant.domain.PeriodStats,
-    perDay: Boolean,
-    showNet: Boolean = false,
-    metric: Boolean = false
+    perDay: Boolean
 ) {
     val range = if (s.start.month == s.end.month)
         "${s.start.monthShort()} ${s.start.dayOfMonth}-${s.end.dayOfMonth}"
@@ -219,39 +240,30 @@ private fun StatsCard(
             val cardioGoal = if (perDay) s.avgCardioGoalKcal else s.cardioGoalKcal
             val reps = if (perDay) s.avgStrengthReps else s.strengthReps.toDouble()
             val repsGoal = if (perDay) s.avgStrengthGoalReps else s.strengthGoalReps.toDouble()
-            GoalLine("Cardio", cardio, cardioGoal, "kcal$suffix")
-            GoalLine("Strength", reps, repsGoal, "reps$suffix")
-            // Doctor's guideline (Kaiser / CDC): 150-300 moderate cardio minutes and 2+
-            // strength days a week. Months show the weekly average.
-            Spacer(Modifier.height(4.dp))
-            Caption(if (perDay) "Doctor guideline (per week)" else "Doctor guideline (weekly average)")
+            // Cardio and strength each get their own block: the app's goal, then the doctor's
+            // guideline (Kaiser / CDC: 150 moderate cardio minutes and 2 strength days a week),
+            // so a strength number never sits under a cardio heading. Months show weekly averages.
+            val perWeek = if (perDay) "a week" else "a week avg"
             val mins = s.minutesPerWeek
             val sDays = s.strengthDaysPerWeek
-            GuidelineLine("Cardio", "${mins.roundToInt()} / 150 min",
+            BlockHeader("Cardio")
+            GoalLine("App goal", cardio, cardioGoal, "kcal$suffix")
+            GuidelineLine("Doctor", "${mins.roundToInt()} / 150 min $perWeek",
                 com.mhurston.ascendant.domain.Guideline.cardioStatus(mins))
-            GuidelineLine("Strength",
-                "${if (perDay) sDays.roundToInt().toString() else "%.1f".format(Locale.US, sDays)} / 2 days",
+            Spacer(Modifier.height(4.dp))
+            BlockHeader("Strength")
+            GoalLine("App goal", reps, repsGoal, "reps$suffix")
+            GuidelineLine("Doctor",
+                "${if (perDay) sDays.roundToInt().toString() else "%.1f".format(Locale.US, sDays)} / 2 days $perWeek",
                 com.mhurston.ascendant.domain.Guideline.strengthStatus(sDays))
-            if (showNet) {
-                if (s.foodDays == 0) {
-                    StatLine("Calories", "no food logged", TextDim)
-                } else {
-                    val net = s.netKcal.roundToInt()
-                    val bodyUnits = kotlin.math.abs(s.netKcal) / if (metric) 7700.0 else 3500.0
-                    val unit = if (metric) "kg" else "lb"
-                    val verb = if (net <= 0) "lost" else "gained"
-                    StatLine(
-                        if (net <= 0) "Calorie deficit" else "Calorie surplus",
-                        "${if (net > 0) "+" else ""}${"%,d".format(Locale.US, net)} kcal · " +
-                            "~${"%.1f".format(Locale.US, bodyUnits)} $unit $verb",
-                        if (net <= 0) AuraCyan else com.mhurston.ascendant.ui.theme.DangerRed
-                    )
-                    if (s.foodDays < s.days) Caption("Food logged on ${s.foodDays} of ${s.days} days")
-                }
-            }
         }
     }
 }
+
+@Composable
+private fun BlockHeader(text: String) =
+    Text(text, style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun GoalLine(label: String, value: Double, goal: Double, unit: String) {
@@ -311,6 +323,7 @@ private fun MonthGrid(
                         DayCell(
                             date = date,
                             isFuture = date.isAfter(today),
+                            hasData = derivedByDate.containsKey(date),
                             completion = derivedByDate[date]?.completion ?: 0.0,
                             isToday = date == today,
                             modifier = Modifier.weight(1f),
@@ -331,11 +344,14 @@ private fun DayCell(
     isFuture: Boolean,
     completion: Double,
     isToday: Boolean,
+    hasData: Boolean = true,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
     val pct = com.mhurston.ascendant.domain.Progression.completionPct(completion)
-    val fill = if (isFuture) Color(0xFF15151F) else completionColor(completion)
+    // Future days and days with no record (before tracking began) share the faint empty
+    // fill, so they can't be mistaken for a logged day under 20%.
+    val fill = if (isFuture || !hasData) Color(0xFF15151F) else completionColor(completion)
     val darkText = !isFuture && completion >= 0.8
     Box(
         modifier
@@ -374,9 +390,9 @@ private fun completionColor(c: Double): Color = when {
 private fun LegendRow() {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         LegendDot(completionColor(0.0), "<20%")
-        LegendDot(completionColor(0.4), "partial")
+        LegendDot(completionColor(0.4), "20-79%")
         LegendDot(completionColor(0.9), "80%+")
-        LegendDot(completionColor(1.0), "100%")
+        LegendDot(completionColor(1.0), "100%+")
     }
 }
 
@@ -408,6 +424,8 @@ private fun DayEditorDialog(
     onReset: () -> Unit,
     onSetWalkMinutes: (Int) -> Unit = {},
     guidelineMinutes: Int = 0,
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {},
     onSetConsumed: (Int) -> Unit = {},
     onSetWeight: (Double) -> Unit = {},
     carriedWeightKg: Double = 0.0,
@@ -653,7 +671,11 @@ private fun DayEditorDialog(
                 ) { Text("Reset this day") }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        // Every tap saves as you go; this puts the day back to how it was when it opened.
+        dismissButton = {
+            TextButton(onClick = onUndo, enabled = canUndo) { Text("Undo changes") }
+        }
     )
 }
 

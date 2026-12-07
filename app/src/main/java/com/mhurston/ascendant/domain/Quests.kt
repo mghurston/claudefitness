@@ -21,6 +21,9 @@ data class Quest(
 
 /** Generates today's daily quests + this week's weekly quests from the log. Day-aware. */
 object Quests {
+    /** Weekly walking quest: the 5-mile daily goal on 5 of 7 days. */
+    private val WEEK_MILES = Progression.MILE_TARGET.toInt() * 5
+
 
     // Daily/weekly active-burn goals — the universal "something" every logged activity counts
     // toward (reps, miles, pinned customs, one-offs, and bike/swim cardio all burn calories).
@@ -51,8 +54,9 @@ object Quests {
                 "The cornerstone lift — chest to floor.", d.pushups, 100, Cadence.DAILY),
             Quest("d_safety", "Do 20 reps of anything",
                 "Bare minimum keeps the streak alive.", anyReps, 20, Cadence.DAILY),
-            Quest("d_walk", "Walk 4 miles", "Bonus cardio — tracked steps + treadmill.",
-                (d.walkMiles).toInt(), 4, Cadence.DAILY)
+            Quest("d_walk", "Walk ${Progression.MILE_TARGET.toInt()} miles",
+                "The daily cardio goal, all walked: tracked steps + treadmill.",
+                (d.walkMiles).toInt(), Progression.MILE_TARGET.toInt(), Cadence.DAILY)
         )
     }
 
@@ -68,8 +72,8 @@ object Quests {
                 "Show up for strength five days this week.", strengthDays, 5, Cadence.WEEKLY),
             Quest("w_burn", "Burn $weekTarget calories this week",
                 "Every active minute adds up.", weekBurn, weekTarget, Cadence.WEEKLY),
-            Quest("w_miles25", "Walk 25 miles this week",
-                "About three and a half a day.", weekMiles, 25, Cadence.WEEKLY),
+            Quest("w_miles25", "Walk ${WEEK_MILES} miles this week",
+                "The 5-mile daily goal on 5 days, with 2 off.", weekMiles, WEEK_MILES, Cadence.WEEKLY),
             Quest("w_streak5", "Hold a 5-day strength streak",
                 "Five consecutive strength days.", bestStreakThisWeek, 5, Cadence.WEEKLY)
         )

@@ -10,6 +10,44 @@ it was before. That is the whole point of keeping it.
 
 ---
 
+## v0.6.10 - 2026-12-07
+**Last 7 days is its own section** on the Log tab, under a "Recent" header below the month stats, and no longer
+changes when the calendar pages to another month. The
+month section (Lowest week, Highest week, month total, weeks Sun-Sat) gets its own header.
+**Stats cards grouped by Cardio and Strength.** Each block shows the app goal, then the doctor
+guideline for that same thing, so strength days no longer sit in a list right under cardio.
+**Strength guideline has no "over".** The guideline is 2 or more days a week, so 3+ days now
+reads "meeting" (was gold "over"). Cardio keeps over above 300 min.
+**One finished week shows once.** A month with a single finished week (early in the month)
+shows it as "Only finished week" instead of the same week as both Lowest and Highest.
+**Today is left out of the stats until it's over.** Last 7 days is now the 7 finished days
+before today (was today and the 6 before), and the month total runs through yesterday, so a
+half-logged today no longer drags both averages down. The calendar tile still shows today live.
+**Days before tracking started don't count.** Days before the first logged day were scored as
+0% days (June's first week read 12% though every tracked day was 15%). They are now left out,
+and a month with no tracked day shows no stats instead of borrowing the next month's week.
+**Screens agree with each other.** The Hero burn ring is labeled "All burn" (every activity,
+735 kcal target), so it no longer reads as the Log/Train cardio goal (577). The daily walking
+quest is 5 miles, matching the cardio goal (was 4); the weekly 25-mile quest now says it is
+5 miles on 5 days (was "about three and a half a day").
+**An empty today doesn't break a streak.** Strength, activity and perfect-day streaks now
+hold through today until it's over (activity streak read 0 at 1 PM after 189 straight days).
+A past day with nothing logged still breaks them.
+**Day editor has Undo changes.** Every tap still saves as you go; Undo puts the day back to
+how it was when the editor opened (Health Connect steps are kept).
+**Reminder time in local time.** The Energy tab shows the real local time of the UTC-midnight
+reminder (4:00 PM Pacific in winter; it said "about 5 PM" year-round).
+**Calendar legend:** "<20%, 20-79%, 80%+, 100%+" (was "partial" and "100%"), and days with no
+record share the empty future-day fill instead of looking like a logged day under 20%.
+**Calorie surplus/deficit line removed** from the month total card. It counted activity burn
+while the Energy tab's food comparison does not, so its "lb lost" disagreed with the scale.
+The month stats header reads "<Month> stats" so it no longer repeats the calendar's title.
+**Brisk-minute backfill covers every step day.** v0.6.9's one-time backfill only reached 30
+days back, so the first days of the oldest month (Nov 1-4 in the Dec 5 backup) showed 0 brisk
+minutes despite 6,000+ steps, which undercounted that week's guideline minutes. The backfill
+now runs once more for every day that has steps but no brisk minutes (up to a year back).
+XP, levels, completion and achievements are unchanged.
+
 ## v0.6.9 - 2026-12-05
 **Log tab stats.** Under the calendar: Lowest week and Highest week (the month's finished
 Sun-Sat weeks, ranked by average completion), Last 7 days, and the month total. Each shows

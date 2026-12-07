@@ -122,12 +122,9 @@ object Guideline {
         else -> GuidelineStatus.OVER
     }
 
-    /** 2 days a week is the bar; more than that reads as over. */
-    fun strengthStatus(daysPerWeek: Double): GuidelineStatus = when {
-        daysPerWeek < STRENGTH_DAYS - 1e-9 -> GuidelineStatus.UNDER
-        daysPerWeek <= STRENGTH_DAYS + 1e-9 -> GuidelineStatus.MEETING
-        else -> GuidelineStatus.OVER
-    }
+    /** The guideline is "2 or more days", so there is no over: any count from 2 up meets it. */
+    fun strengthStatus(daysPerWeek: Double): GuidelineStatus =
+        if (daysPerWeek < STRENGTH_DAYS - 1e-9) GuidelineStatus.UNDER else GuidelineStatus.MEETING
 }
 
 enum class GuidelineStatus { UNDER, MEETING, OVER }

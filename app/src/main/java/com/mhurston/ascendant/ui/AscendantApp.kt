@@ -106,6 +106,7 @@ fun AscendantApp(vm: AppViewModel) {
                 onAddMiles = vm::addMilesForDate,
                 onSetWalkMinutes = vm::setWalkMinutesForDate,
                 onResetDay = vm::resetDay,
+                onRestoreDay = vm::restoreDay,
                 onSetConsumed = vm::setConsumedForDate,
                 onSetWeight = vm::setWeightForDate,
                 onAddCustomReps = vm::addCustomRepsForDate,

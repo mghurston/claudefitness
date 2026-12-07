@@ -89,7 +89,9 @@ class GuidelineTest {
         assertEquals(GuidelineStatus.OVER, Guideline.cardioStatus(300.1))
         assertEquals(GuidelineStatus.UNDER, Guideline.strengthStatus(1.0))
         assertEquals(GuidelineStatus.MEETING, Guideline.strengthStatus(2.0))
-        assertEquals(GuidelineStatus.OVER, Guideline.strengthStatus(3.0))
+        // "2 or more days": extra strength days still meet it, never "over".
+        assertEquals(GuidelineStatus.MEETING, Guideline.strengthStatus(3.0))
+        assertEquals(GuidelineStatus.MEETING, Guideline.strengthStatus(7.0))
     }
 
     @Test fun guidelineFieldsDoNotChangeXp() {

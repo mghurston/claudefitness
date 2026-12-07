@@ -200,10 +200,16 @@ object Progression {
                 strengthStreak = 0; activityStreak = 0; perfectStreak = 0
             }
 
+            // Today isn't over, so a today with nothing in it yet doesn't break a streak: it
+            // simply hasn't added to it. Logging something today extends it as usual.
+            val inProgress = today != null && d.date == today
             if (!d.isRestDay) {
-                strengthStreak = if (d.hasStrength) strengthStreak + 1 else 0
-                activityStreak = if (d.hasActivity) activityStreak + 1 else 0
-                perfectStreak = if (completion(d, profile) >= 1.0) perfectStreak + 1 else 0
+                strengthStreak = if (d.hasStrength) strengthStreak + 1
+                    else if (inProgress) strengthStreak else 0
+                activityStreak = if (d.hasActivity) activityStreak + 1
+                    else if (inProgress) activityStreak else 0
+                perfectStreak = if (completion(d, profile) >= 1.0) perfectStreak + 1
+                    else if (inProgress) perfectStreak else 0
             }
             longestStrength = maxOf(longestStrength, strengthStreak)
 

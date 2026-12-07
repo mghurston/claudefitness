@@ -287,7 +287,9 @@ private fun StatusRings(state: UiState, modifier: Modifier = Modifier) {
         )
         RingStat(
             completion = if (burnTarget > 0) burn.toDouble() / burnTarget else 0.0,
-            label = "🔥 Burn",
+            // All activity (reps, walking, cardio, extras). The Log and Train "Cardio" goal is a
+            // separate, smaller number: cardio calories only.
+            label = "🔥 All burn",
             centerLabel = "$burn",
             centerSub = "/ $burnTarget kcal",
             color = XpGold

@@ -27,6 +27,10 @@ class LogStatsTest {
         // Dec 2026 starts on a Tuesday: its first row reaches back to Nov 29 and keeps all 7 days.
         val dec = LogStats.finishedWeeks(YearMonth.of(2026, 12), d("2026-12-06"))
         assertEquals(listOf(d("2026-11-29") to d("2026-12-05")), dec)
+        // The Log shows that single week once, not as both lowest and highest.
+        val tracked = listOf(DayData(d("2026-11-01"), weightKg = 90.0))
+        assertEquals(1, LogStats.summarize(YearMonth.of(2026, 12), d("2026-12-06"), tracked, profile).weekCount)
+        assertEquals(5, LogStats.summarize(YearMonth.of(2026, 11), d("2026-12-06"), tracked, profile).weekCount)
     }
 
     @Test fun lowestAndHighestWeekAndPerDayGoals() {
@@ -45,24 +49,50 @@ class LogStatsTest {
     }
 
     @Test fun unloggedDaysStillCarryTheGoal() {
-        // One 5-mile walk in a 7-day window: cardio goal is 7 days' worth, cardio is 1 day's.
-        val log = listOf(DayData(d("2026-12-05"), miles = 5.0, weightKg = 90.0))
-        val l7 = LogStats.summarize(YearMonth.of(2026, 12), d("2026-12-05"),
-            Progression.carryForward(log, 90.0), profile).last7
+        // Tracking began Nov 1; one 5-mile walk on Dec 5. Viewed Dec 6, Last 7 days is
+        // Nov 29 - Dec 5: the goal is 7 days' worth, the cardio is 1 day's.
+        val log = listOf(DayData(d("2026-11-01"), weightKg = 90.0),
+            DayData(d("2026-12-05"), miles = 5.0, weightKg = 90.0))
+        val l7 = LogStats.last7(d("2026-12-06"), Progression.carryForward(log, 90.0), profile)!!
         assertEquals(7, l7.days)
         assertEquals(Calories.walkKcal(90.0, 5.0) * 7, l7.cardioGoalKcal, 1e-6)
         assertEquals(Calories.walkKcal(90.0, 5.0), l7.cardioKcal, 1e-6)
         assertEquals(3500, l7.strengthGoalReps)
     }
 
-    @Test fun monthNetIsEatenMinusMaintenanceMinusActivity() {
-        val day = DayData(d("2026-12-02"), miles = 2.0, caloriesConsumed = 1800, weightKg = 90.0)
-        val m = LogStats.summarize(YearMonth.of(2026, 12), d("2026-12-02"),
-            Progression.carryForward(listOf(day), 90.0), profile).month!!
-        assertEquals(2, m.days)        // Dec 1 (unlogged) and Dec 2
-        assertEquals(1, m.foodDays)    // only the logged day has an intake
-        val expected = 1800 - Calories.maintenanceFor(profile, day) - Calories.activityBurn(profile, day)
-        assertEquals(expected, m.netKcal, 1e-6)
+    @Test fun last7IsTheSevenFinishedDaysBeforeToday() {
+        // Mon Dec 7 2026: Nov 30 through Sun Dec 6. Today is still in progress and left out.
+        val log = listOf(DayData(d("2026-11-01"), weightKg = 90.0))
+        val l7 = LogStats.last7(d("2026-12-07"), log, profile)!!
+        assertEquals(d("2026-11-30") to d("2026-12-06"), l7.start to l7.end)
+        assertEquals(7, l7.days)
+    }
+
+    @Test fun todayIsLeftOutOfTheMonthTotal() {
+        // A near-empty today must not drag the month down: Dec 1-6 full days, Dec 7 empty.
+        val full = (1..6).map { DayData(d("2026-12-0$it"), pushups = 100, squats = 100, legLifts = 100,
+            calfRaises = 100, curls = 100, weightKg = 90.0) }
+        val log = full + DayData(d("2026-12-07"), weightKg = 90.0)
+        val m = LogStats.summarize(YearMonth.of(2026, 12), d("2026-12-07"), log, profile).month!!
+        assertEquals(d("2026-12-06"), m.end)
+        assertEquals(6, m.days)
+        assertEquals(0.75, m.avgCompletion, 1e-9)
+    }
+
+    @Test fun daysBeforeTrackingStartedAreNotCounted() {
+        // Tracking starts Mon Jun 1 2026 at 15% a day. The May 31 - Jun 6 week covers only
+        // Jun 1-6, so it averages 15%, not 15% x 6/7 with May 31 as a 0 day.
+        val log = (1..6).map { DayData(d("2026-06-0$it"), pushups = 100, weightKg = 90.0) }
+        val wk = LogStats.period(d("2026-05-31"), d("2026-06-06"), log, log.associateBy { it.date }, profile)
+        assertEquals(d("2026-06-01"), wk.start)
+        assertEquals(6, wk.days)
+        assertEquals(0.15, wk.avgCompletion, 1e-9)
+        // May has no tracked day: no month total, no weekly rows, nothing to mislead.
+        val may = LogStats.summarize(YearMonth.of(2026, 5), d("2026-06-30"), log, profile)
+        assertNull(may.month)
+        assertNull(may.lowestWeek)
+        // Before any tracked day there is no Last 7 days either.
+        assertNull(LogStats.last7(d("2026-06-01"), log, profile))
     }
 
     @Test fun futureMonthHasNoTotal() {

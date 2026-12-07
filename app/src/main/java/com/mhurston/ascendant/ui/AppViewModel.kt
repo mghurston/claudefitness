@@ -383,6 +383,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.resetDay(date) }
     }
 
+    fun restoreDay(date: String, snapshot: com.mhurston.ascendant.data.WorkoutDayEntity?) {
+        viewModelScope.launch { repo.restoreDay(date, snapshot) }
+    }
+
     fun saveProfile(p: Profile) {
         viewModelScope.launch { repo.saveProfile(p) }
     }

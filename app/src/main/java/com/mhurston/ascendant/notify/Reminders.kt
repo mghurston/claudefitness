@@ -39,7 +39,7 @@ object Reminders {
         mgr.createNotificationChannel(channel)
     }
 
-    /** Fires once a day at 00:00 UTC (≈ 5 PM Pacific Daylight Time). The day's rollover is
+    /** Fires once a day at 00:00 UTC (5 PM Pacific in summer, 4 PM in winter). The day's rollover is
      *  the same wall-clock instant everywhere, so the nudge lands as the global day flips. */
     fun schedule(context: Context) {
         ensureChannel(context)

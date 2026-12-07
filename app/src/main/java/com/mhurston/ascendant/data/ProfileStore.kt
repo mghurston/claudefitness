@@ -63,7 +63,8 @@ class ProfileStore(private val context: Context) {
         val REMINDER_ON = booleanPreferencesKey("reminder_on")
         val PASSIVE_SYNC_ON = booleanPreferencesKey("passive_sync_on") // Health Connect sync enabled
         val LAST_PASSIVE_SYNC = stringPreferencesKey("last_passive_sync") // ISO-8601 instant
-        val BRISK_BACKFILL_DONE = booleanPreferencesKey("brisk_backfill_done") // 30-day brisk-minute pull
+        // v1 only reached 30 days back and missed older step days; v2 covers every step day.
+        val BRISK_BACKFILL_DONE = booleanPreferencesKey("brisk_backfill_all_done")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")
         val AVATAR = stringPreferencesKey("avatar")
         val CUSTOM_EXERCISES = stringSetPreferencesKey("custom_exercises") // "id<|>name"
@@ -181,7 +182,7 @@ class ProfileStore(private val context: Context) {
         context.dataStore.edit { it[Keys.LAST_PASSIVE_SYNC] = instant }
     }
 
-    /** True once the one-time 30-day brisk-minute backfill has run successfully. */
+    /** True once the one-time brisk-minute backfill of every step day has run successfully. */
     val briskBackfillDone: Flow<Boolean> =
         context.dataStore.data.map { it[Keys.BRISK_BACKFILL_DONE] ?: false }
 

@@ -24,8 +24,8 @@ object PassiveSync {
     private const val WORK_NAME = "ascendant_passive_sync"
     /** Re-read today + the previous days to absorb late wearable/app backfill. */
     private const val BACK_WINDOW_DAYS = 2L
-    /** How far back the one-time brisk-minute backfill reaches. */
-    private const val BACKFILL_DAYS = 30L
+    /** Oldest day the one-time brisk-minute backfill will ask Health Connect about. */
+    private const val BACKFILL_MAX_DAYS = 365L
 
     /** Run one sync now. Safe to call anytime: no-ops unless enabled, available, and permitted. */
     suspend fun sync(context: Context): Boolean {
@@ -42,15 +42,15 @@ object PassiveSync {
             val brisk = runCatching { HealthConnect.readBriskMinutes(client, d.date) }.getOrDefault(0)
             repo.bankPassive(d.date.toString(), d.steps, d.kcal, brisk)
         }
-        // One time: fill brisk minutes for the 30 days before the normal window (about as far
-        // back as Health Connect lets an app read), so recent weeks show them too. Only the
-        // minute count is written; those days' steps and calories are left alone.
+        // One time: fill brisk minutes for every older day that has steps but no minutes yet.
+        // The first version stopped 30 days back, which left the start of a month at 0.
+        // Only the minute count is written; those days' steps and calories are left alone.
         if (!repo.briskBackfillDone.first()) {
+            val oldest = today.minusDays(BACKFILL_MAX_DAYS).toString()
             val ok = runCatching {
-                var day = start.minusDays(1)
-                while (!day.isBefore(today.minusDays(BACKFILL_DAYS))) {
-                    repo.bankBriskMinutes(day.toString(), HealthConnect.readBriskMinutes(client, day))
-                    day = day.minusDays(1)
+                for (date in repo.stepDaysWithoutBriskMinutes()) {
+                    if (date < oldest || date >= start.toString()) continue
+                    repo.bankBriskMinutes(date, HealthConnect.readBriskMinutes(client, LocalDate.parse(date)))
                 }
             }.isSuccess
             if (ok) repo.setBriskBackfillDone()
