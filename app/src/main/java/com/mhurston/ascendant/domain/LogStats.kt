@@ -24,7 +24,7 @@ data class PeriodStats(
     val avgCompletion: Double,
     /** Doctor-guideline minutes (vigorous counted double). See Guideline.minutes. */
     val guidelineMinutes: Double = 0.0,
-    /** Days with any strength reps logged. */
+    /** Full-body strength days by the guideline rule (Guideline.isStrengthDay). */
     val strengthDays: Int = 0
 ) {
     /** Per-week rates for the doctor's guideline. A 7-day period is its own week; a month
@@ -140,7 +140,7 @@ object LogStats {
             cardioGoal += Calories.cardioTarget(profile, day)
             reps += day.strengthReps
             minutes += Guideline.minutes(profile, day)
-            if (day.strengthReps > 0 || day.customRepsTotal > 0) strengthDays++
+            if (Guideline.isStrengthDay(day)) strengthDays++
             completion += Progression.completion(day, profile)
             d = d.plusDays(1)
         }

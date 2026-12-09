@@ -122,6 +122,22 @@ object Guideline {
         else -> GuidelineStatus.OVER
     }
 
+    /** Reps a body region needs for a day to count as a guideline strength day: about 2-3
+     *  real sets of a bodyweight move. The app has no weight, sets or effort to go on, so
+     *  this floor is its stand-in for "worked to the point another rep is hard". */
+    const val STRENGTH_DAY_MIN_REPS = 30
+
+    /**
+     * The guideline asks for strength work on all major muscle groups, so a day counts only
+     * when upper body (push + curls), lower body (squats + calf raises) and core (leg lifts)
+     * each got [STRENGTH_DAY_MIN_REPS] or more. Customs pointed at a category are already
+     * folded into those columns; "Extra only" customs fill no region and don't count.
+     */
+    fun isStrengthDay(day: DayData): Boolean =
+        day.pushups + day.curls >= STRENGTH_DAY_MIN_REPS &&
+            day.squats + day.calfRaises >= STRENGTH_DAY_MIN_REPS &&
+            day.legLifts >= STRENGTH_DAY_MIN_REPS
+
     /** The guideline is "2 or more days", so there is no over: any count from 2 up meets it. */
     fun strengthStatus(daysPerWeek: Double): GuidelineStatus =
         if (daysPerWeek < STRENGTH_DAYS - 1e-9) GuidelineStatus.UNDER else GuidelineStatus.MEETING

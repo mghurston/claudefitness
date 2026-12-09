@@ -94,6 +94,20 @@ class GuidelineTest {
         assertEquals(GuidelineStatus.MEETING, Guideline.strengthStatus(7.0))
     }
 
+    @Test fun strengthDayNeedsEveryRegion() {
+        // 10 pushups is not strength training.
+        assertEquals(false, Guideline.isStrengthDay(day { copy(pushups = 10) }))
+        // A big upper-body day still misses lower body and core.
+        assertEquals(false, Guideline.isStrengthDay(day { copy(pushups = 200, curls = 100) }))
+        // One region just short of the floor fails the day.
+        assertEquals(false, Guideline.isStrengthDay(day { copy(pushups = 30, squats = 30, legLifts = 29) }))
+        // 30 in each region counts; regions pool their own lifts (curls + push, squats + calves).
+        assertEquals(true, Guideline.isStrengthDay(day { copy(pushups = 30, squats = 30, legLifts = 30) }))
+        assertEquals(true, Guideline.isStrengthDay(day { copy(pushups = 15, curls = 15, squats = 10, calfRaises = 20, legLifts = 30) }))
+        // "Extra only" customs fill no region, so they never make a strength day.
+        assertEquals(false, Guideline.isStrengthDay(day { copy(customReps = mapOf("kb_swing" to 500)) }))
+    }
+
     @Test fun guidelineFieldsDoNotChangeXp() {
         val log = listOf(day { copy(miles = 3.0, passiveSteps = 8000) })
         val with = log.map { it.copy(walkMinutes = 40, briskStepMinutes = 50, customCardioMinutes = 30.0) }

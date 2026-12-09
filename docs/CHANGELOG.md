@@ -10,6 +10,14 @@ it was before. That is the whole point of keeping it.
 
 ---
 
+## v0.6.11 - 2026-12-09
+**Doctor strength days now need a full-body session.** A day counts toward the "2 days a week"
+strength guideline only when upper body (push + curls), lower body (squats + calf raises) and
+core each got 30 or more reps. Before, any strength rep at all counted, so 10 pushups made a
+strength day. The CDC guideline asks for all major muscle groups, and the app has no weight or
+effort to go on, so the 30-rep floor per region is its stand-in. "Extra only" customs don't
+count. Display only: XP, completion and the rep goal are unchanged.
+
 ## v0.6.10 - 2026-12-07
 **Last 7 days is its own section** on the Log tab, under a "Recent" header below the month stats, and no longer
 changes when the calendar pages to another month. The

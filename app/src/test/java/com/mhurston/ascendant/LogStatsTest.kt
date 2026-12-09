@@ -102,12 +102,15 @@ class LogStatsTest {
     }
 
     @Test fun guidelineWeekFromTheLog() {
-        // 8 typed-in miles (160 min at 3 mph) and lifts on 2 days in Nov 1-7. Steps with no
-        // brisk minutes add nothing to the guideline.
+        // 8 typed-in miles (160 min at 3 mph) and full-body lifts on 2 days in Nov 1-7. Steps
+        // with no brisk minutes add nothing to the guideline. Nov 4 (only pushups) is not a
+        // strength day: it misses lower body and core.
         val log = listOf(
-            DayData(d("2026-11-01"), miles = 4.0, pushups = 50, weightKg = 90.0, passiveSteps = 9000),
+            DayData(d("2026-11-01"), miles = 4.0, pushups = 50, squats = 30, legLifts = 30,
+                weightKg = 90.0, passiveSteps = 9000),
             DayData(d("2026-11-03"), miles = 4.0, weightKg = 90.0, passiveSteps = 9000),
-            DayData(d("2026-11-05"), squats = 30, weightKg = 90.0)
+            DayData(d("2026-11-04"), pushups = 100, weightKg = 90.0),
+            DayData(d("2026-11-05"), curls = 30, calfRaises = 30, legLifts = 40, weightKg = 90.0)
         )
         val wk = LogStats.summarize(YearMonth.of(2026, 11), d("2026-12-05"),
             Progression.carryForward(log, 90.0), profile).highestWeek!!
