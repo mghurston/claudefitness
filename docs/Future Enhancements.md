@@ -1,5 +1,11 @@
 # Future Enhancements
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+> Shipped since this list was written: Health Connect step sync, custom exercises, one-offs,
+> form videos, JSON backup/restore, reminders, Log tab stats with the doctor guideline.
+
 Post-v1 ideas, ranked by value-to-effort for a single personal user. None are required to replace the spreadsheet; all preserve the offline-first, single-user, no-backend principles unless explicitly noted.
 
 ---

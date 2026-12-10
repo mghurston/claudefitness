@@ -1,5 +1,7 @@
 # Product Design Document — ASCENDANT
 
+> **Current behavior (2026-12-09):** `Screens.md` (each tab) and `Decisions.md` (what was decided and why).
+
 The master spec **as originally designed (June 2026)**. Cross-references: `Leveling System.md`, `Achievement System.md`, `Style Guide.md`, `User Flows.md`, `Wireframes.md`, `Technical Architecture.md`, `Video Integration.md`.
 
 > **⚠ Reward economy superseded (v0.2.0–v0.2.2, 2026-07-05).** The shipped XP model is flat

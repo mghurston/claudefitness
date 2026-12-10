@@ -114,11 +114,8 @@ fun CharacterScreen(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // The rank already shows on the portrait, so this card carries the level progress.
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Column {
                     Text("Level ${c.level}", style = MaterialTheme.typography.headlineMedium,
                         color = XpGold, fontWeight = FontWeight.Bold)
@@ -129,10 +126,11 @@ fun CharacterScreen(
                         // Tap to see the full rank/title ladder — not documented anywhere else.
                         Text("ⓘ", style = MaterialTheme.typography.titleLarge, color = ManaPurple)
                     }
-                    Caption("${c.totalXp} XP" +
-                        if (c.idlePenaltyXp > 0) "  (−${c.idlePenaltyXp} idle)" else "")
+                    Caption("${c.totalXp.grouped()} XP" +
+                        if (c.idlePenaltyXp > 0) "  (−${c.idlePenaltyXp.grouped()} for skipped days)" else "")
                 }
-                RankBadge(c.rank, c.level)
+                Spacer(Modifier.height(12.dp))
+                XpBar(into = c.xpIntoLevel, forNext = c.xpForNextLevel, level = c.level)
             }
         }
 
@@ -159,12 +157,12 @@ fun CharacterScreen(
         InfoRow("Current strength streak", "${c.strengthStreak} days")
         InfoRow("Longest strength streak", "${c.longestStrengthStreak} days")
         InfoRow("Activity streak", "${c.activityStreak} days")
-        InfoRow("Days trained", "${c.daysTrained}")
-        InfoRow("Lifetime strength reps", "${c.totalStrengthReps}")
-        InfoRow("Lifetime miles walked", "${c.totalMiles.roundToInt()}")
+        InfoRow("Days trained", c.daysTrained.grouped())
+        InfoRow("Lifetime strength reps", c.totalStrengthReps.grouped())
+        InfoRow("Lifetime miles walked", c.totalMiles.roundToInt().grouped())
         // What ENDURANCE is actually built from. Equal to the walked miles above until you log
         // cardio that isn't walking, then it pulls ahead by whatever that was worth.
-        InfoRow("Lifetime cardio (walk-equivalent)", "${c.enduranceMiles.roundToInt()} mi")
+        InfoRow("Lifetime cardio (walk-equivalent)", "${c.enduranceMiles.roundToInt().grouped()} mi")
 
         Spacer(Modifier.height(20.dp))
         AboutSection()
@@ -229,30 +227,32 @@ private fun AttributesInfoDialog(onDismiss: () -> Unit) {
         title = { Text("How attributes grow") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                Caption("Strength, Endurance and Agility grow fast at first and slower as they " +
+                    "climb, so each point takes more work than the one before.")
                 AttrInfo("STRENGTH", CrimsonRed,
-                    "Lifetime pushups, squats & curls.",
-                    "√(reps ÷ 50) — point 1 at 50 reps, point 10 at 5,000.")
+                    "Lifetime push-ups, squats and curls.",
+                    "1 point at 50 reps, 10 points at 5,000.")
                 AttrInfo("ENDURANCE", SuccessGreen,
-                    "Lifetime cardio of every kind: walking, tracked steps, bike, swim, and " +
-                        "anything logged against the Cardio goal. Each counts as the walking " +
-                        "it is worth, so a mile is a mile of effort, not of ground.",
-                    "√(miles × 0.75) — point 1 at ~1.3 miles, point 10 at ~133 miles.")
+                    "Lifetime cardio of every kind: walking, steps, bike, swim and cardio " +
+                        "exercises. Each counts as the miles of walking that would burn the same.",
+                    "1 point at about 1.3 miles, 10 points at about 133 miles.")
                 AttrInfo("AGILITY", AuraCyan,
-                    "Lifetime leg lifts & calf raises.",
-                    "√(reps ÷ 60) — point 1 at 60 reps, point 10 at 6,000.")
+                    "Lifetime leg lifts and calf raises.",
+                    "1 point at 60 reps, 10 points at 6,000.")
                 AttrInfo("DISCIPLINE", ManaPurple,
                     "Days where you hit at least 80% of the daily goals.",
-                    "1 point per qualifying day.")
+                    "1 point per day.")
                 AttrInfo("CONSISTENCY", XpGold,
-                    "Strength streaks — the only attribute that can drop (when a streak dies).",
-                    "Longest streak ever + half your current streak.")
+                    "Your days-in-a-row strength training. The only attribute that can drop, " +
+                        "when a streak ends.",
+                    "Your longest streak plus half your current one.")
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Got it", fontWeight = FontWeight.Bold) } }
     )
 }
 
-/** One attribute entry in the info dialog: colored name, what feeds it, then the formula. */
+/** One attribute entry in the info dialog: colored name, what feeds it, then how it scales. */
 @Composable
 private fun AttrInfo(name: String, color: Color, source: String, formula: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -281,8 +281,8 @@ private fun StatusRings(state: UiState, modifier: Modifier = Modifier) {
             completion = state.todayDerived.completion,
             label = "✓ Goals",
             centerLabel = "$completionPct%",
-            centerSub = (if (state.todayDerived.xp < 0) "${state.todayDerived.xp}"
-                else "+${state.todayDerived.xp}") + " XP",
+            centerSub = (if (state.todayDerived.xp < 0) "−${(-state.todayDerived.xp).grouped()}"
+                else "+${state.todayDerived.xp.grouped()}") + " XP",
             color = AuraCyan
         )
         RingStat(
@@ -290,8 +290,8 @@ private fun StatusRings(state: UiState, modifier: Modifier = Modifier) {
             // All activity (reps, walking, cardio, extras). The Log and Train "Cardio" goal is a
             // separate, smaller number: cardio calories only.
             label = "🔥 All burn",
-            centerLabel = "$burn",
-            centerSub = "/ $burnTarget kcal",
+            centerLabel = burn.grouped(),
+            centerSub = "/ ${burnTarget.grouped()} kcal",
             color = XpGold
         )
         if (steps > 0) {
@@ -354,7 +354,7 @@ private fun AboutSection() {
     }
 
     SectionHeader("About")
-    Caption("ASCENDANT turns your daily workouts into an anime RPG — every rep and mile " +
+    Caption("ASCENDANT turns your daily workouts into an anime RPG: every rep and mile " +
         "becomes XP, levels, and ranks built from your real training.")
     Spacer(Modifier.height(10.dp))
     Button(
@@ -377,6 +377,7 @@ private fun ExportSection(
     onExportJson: () -> String
 ) {
     val context = LocalContext.current
+    var confirmRestore by remember { mutableStateOf(false) }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -413,7 +414,7 @@ private fun ExportSection(
     }
 
     SectionHeader("Backup & Export")
-    Caption("Your data is yours — export anytime. CSV matches the original spreadsheet columns.")
+    Caption("Your data is yours: export anytime. The CSV opens in any spreadsheet app.")
     Spacer(Modifier.height(8.dp))
     Button(
         onClick = { csvLauncher.launch("ascendant_export.csv") },
@@ -428,10 +429,27 @@ private fun ExportSection(
     ) { Text("Export JSON backup (everything)") }
     Spacer(Modifier.height(8.dp))
     Button(
-        onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
+        onClick = { confirmRestore = true },
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
     ) { Text("Restore from JSON backup") }
+
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text("Restore from a backup?") },
+            text = { Text("Days in the backup replace the same days on this phone, and your " +
+                "profile is set to the backup's. Days that aren't in the backup are kept. " +
+                "Export a backup first if you might want today's data back.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = false
+                    importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                }) { Text("Choose file", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } }
+        )
+    }
 }
 
 @Composable

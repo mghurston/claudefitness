@@ -82,7 +82,7 @@ fun VideoDialog(
         title = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("${VideoCatalog.displayName(exerciseKey)} — Form videos",
+                Text("${VideoCatalog.displayName(exerciseKey)}: form videos",
                     fontWeight = FontWeight.Bold, color = ManaPurple)
             }
         },
@@ -93,7 +93,7 @@ fun VideoDialog(
                 OutlinedButton(
                     onClick = { videos.randomOrNull()?.let { open(it.url) } },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = XpGold)
-                ) { Text("🔀 Shuffle — surprise me") }
+                ) { Text("🔀 Shuffle (surprise me)") }
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
                     items(videos, key = { it.url }) { v ->

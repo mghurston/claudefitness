@@ -4,7 +4,7 @@ import java.time.DayOfWeek
 import java.time.temporal.ChronoUnit
 
 /** Display-only prestige tier (badge color/glow). Achievements pay NO XP
- *  (docs/XP Simplification Spec.md) — XP comes from calories alone. */
+ *  (docs/XP Simplification Spec.md) â€” XP comes from calories alone. */
 enum class Rarity {
     COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC
 }
@@ -19,7 +19,6 @@ data class AchDef(
     val desc: String,
     val rarity: Rarity,
     val target: Int,
-    val hidden: Boolean = false,
     val category: String = "General",
     val value: (AchFacts) -> Int
 )
@@ -79,7 +78,7 @@ object Achievements {
         AchDef("press_forward", "Press Forward", "500 lifetime push-ups.", Rarity.COMMON, 500) { it.pushups },
         AchDef("thousand_fists", "Thousand Fists", "1,000 lifetime push-ups.", Rarity.UNCOMMON, 1000) { it.pushups },
         AchDef("iron_arms", "Iron Arms", "5,000 lifetime push-ups.", Rarity.RARE, 5000) { it.pushups },
-        AchDef("ten_k_push", "Ten-Thousand Reps", "10,000 lifetime push-ups.", Rarity.EPIC, 10000) { it.pushups },
+        AchDef("ten_k_push", "Ten-Thousand Push-ups", "10,000 lifetime push-ups.", Rarity.EPIC, 10000) { it.pushups },
         AchDef("the_hundred", "The Hundred", "100 push-ups in a single day.", Rarity.COMMON, 100) { it.bestPushups },
         AchDef("over_capacity", "Over Capacity", "110+ push-ups in a day.", Rarity.UNCOMMON, 110) { it.bestPushups },
 
@@ -156,20 +155,20 @@ object Achievements {
 
         )) +
         cat("Stats", listOf(
-        AchDef("mighty", "Mighty", "Reach STR 10.", Rarity.UNCOMMON, 10) { it.state.stats.strength },
-        AchDef("herculean", "Herculean", "Reach STR 25.", Rarity.EPIC, 25) { it.state.stats.strength },
-        AchDef("marathon_lungs", "Marathon Lungs", "Reach END 25.", Rarity.UNCOMMON, 25) { it.state.stats.endurance },
-        AchDef("unbreathing", "Unbreathing", "Reach END 50.", Rarity.EPIC, 50) { it.state.stats.endurance },
-        AchDef("nimble", "Nimble", "Reach AGI 15.", Rarity.UNCOMMON, 15) { it.state.stats.agility },
-        AchDef("disciplined", "Disciplined", "Reach DIS 25.", Rarity.RARE, 25) { it.state.stats.discipline },
-        AchDef("iron_will", "Iron Will", "Reach DIS 50.", Rarity.EPIC, 50) { it.state.stats.discipline },
-        AchDef("resolute", "Resolute", "Reach CON 15.", Rarity.RARE, 15) { it.state.stats.consistency },
-        AchDef("unwavering", "Unwavering", "Reach CON 30.", Rarity.EPIC, 30) { it.state.stats.consistency },
-        AchDef("balanced_soul", "Balanced Soul", "All five stats ≥ 15.", Rarity.RARE, 1) {
+        AchDef("mighty", "Mighty", "Reach Strength 10.", Rarity.UNCOMMON, 10) { it.state.stats.strength },
+        AchDef("herculean", "Herculean", "Reach Strength 25.", Rarity.EPIC, 25) { it.state.stats.strength },
+        AchDef("marathon_lungs", "Marathon Lungs", "Reach Endurance 25.", Rarity.UNCOMMON, 25) { it.state.stats.endurance },
+        AchDef("unbreathing", "Unbreathing", "Reach Endurance 50.", Rarity.EPIC, 50) { it.state.stats.endurance },
+        AchDef("nimble", "Nimble", "Reach Agility 15.", Rarity.UNCOMMON, 15) { it.state.stats.agility },
+        AchDef("disciplined", "Disciplined", "Reach Discipline 25.", Rarity.RARE, 25) { it.state.stats.discipline },
+        AchDef("iron_will", "Iron Will", "Reach Discipline 50.", Rarity.EPIC, 50) { it.state.stats.discipline },
+        AchDef("resolute", "Resolute", "Reach Consistency 15.", Rarity.RARE, 15) { it.state.stats.consistency },
+        AchDef("unwavering", "Unwavering", "Reach Consistency 30.", Rarity.EPIC, 30) { it.state.stats.consistency },
+        AchDef("balanced_soul", "Balanced Soul", "All five stats â‰¥ 15.", Rarity.RARE, 1) {
             val s = it.state.stats
             it.flag(minOf(s.strength, s.endurance, s.agility, s.discipline, s.consistency) >= 15)
         },
-        AchDef("well_rounded", "Well-Rounded Warrior", "All five stats ≥ 25.", Rarity.LEGENDARY, 1) {
+        AchDef("well_rounded", "Well-Rounded Warrior", "All five stats â‰¥ 25.", Rarity.LEGENDARY, 1) {
             val s = it.state.stats
             it.flag(minOf(s.strength, s.endurance, s.agility, s.discipline, s.consistency) >= 25)
         },
@@ -177,7 +176,7 @@ object Achievements {
         )) +
         cat("Mastery", listOf(
         AchDef("overdrive", "Overdrive", "Exceed every daily target in one day.", Rarity.RARE, 1) { it.flag(it.overdriveDay) },
-        AchDef("double_overdrive", "Double Overdrive", "Exceed every target on back-to-back days.", Rarity.EPIC, 1, hidden = true) { it.flag(it.doubleOverdrive) },
+        AchDef("double_overdrive", "Double Overdrive", "Exceed every target on back-to-back days.", Rarity.EPIC, 1) { it.flag(it.doubleOverdrive) },
 
         )) +
         cat("Personal Records", listOf(
@@ -190,13 +189,13 @@ object Achievements {
         // note achievements with it. The two that lived here are milestones, not journal entries.
         cat("Milestones", listOf(
         AchDef("beyond_sheet", "Beyond the Sheet", "1,000 total logged days.", Rarity.MYTHIC, 1000) { it.loggedDays },
-        AchDef("the_collector", "The Collector", "Unlock 50 achievements.", Rarity.LEGENDARY, 50, hidden = true) {
+        AchDef("the_collector", "The Collector", "Unlock 50 achievements.", Rarity.LEGENDARY, 50) {
             // Counted post-hoc in evaluate(); placeholder value filled there.
             0
         }
     ))
 
-    fun computeFacts(days: List<DayData>, state: CharacterState, profile: Profile = Profile()): AchFacts {
+    fun computeFacts(days: List<DayData>, state: CharacterState, profile: Profile = Profile(), recordedDays: Int? = null): AchFacts {
         val sorted = days.sortedBy { it.date }
         var p = 0; var s = 0; var l = 0; var cr = 0; var cu = 0; var mi = 0.0
         var bp = 0; var bs = 0; var bl = 0; var bc = 0; var bcu = 0; var bm = 0.0
@@ -221,7 +220,7 @@ object Achievements {
             rbP = maxOf(rbP, d.pushups); rbS = maxOf(rbS, d.squats); rbL = maxOf(rbL, d.legLifts)
             rbC = maxOf(rbC, d.calfRaises); rbCu = maxOf(rbCu, d.curls); rbM = maxOf(rbM, d.walkMiles)
 
-            // Walking achievements read walkMiles (manual/treadmill + step-tracked) — the same
+            // Walking achievements read walkMiles (manual/treadmill + step-tracked) â€” the same
             // total the dashboard, daily goal, and completion use. Manual-only here would let
             // an all-steps day (e.g. 16k steps, 0 logged miles) earn nothing.
             p += d.pushups; s += d.squats; l += d.legLifts; cr += d.calfRaises; cu += d.curls; mi += d.walkMiles
@@ -258,13 +257,14 @@ object Achievements {
             full100Days = full100, perfectWeds = pw, perfectFris = pf, perfectSats = ps,
             longestWalkStreak = longestWalk, anyAllSix = anySix,
             overdriveDay = overdrive, doubleOverdrive = doubleOver,
-            activeDays = active, loggedDays = sorted.size,
+            activeDays = active, loggedDays = recordedDays ?: sorted.size,
             prEvents = prEvents
         )
     }
 
-    fun evaluate(days: List<DayData>, state: CharacterState, profile: Profile = Profile()): List<AchStatus> {
-        val facts = computeFacts(days, state, profile)
+    /** [recordedDays]: days with a stored record, when [days] also holds today's empty placeholder. */
+    fun evaluate(days: List<DayData>, state: CharacterState, profile: Profile = Profile(), recordedDays: Int? = null): List<AchStatus> {
+        val facts = computeFacts(days, state, profile, recordedDays)
         val base = ALL.map { def ->
             val v = def.value(facts)
             AchStatus(def, unlocked = v >= def.target, current = v.coerceAtMost(def.target), target = def.target)

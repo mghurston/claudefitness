@@ -9,6 +9,8 @@
 > **v0.6.3**. That release also renamed the "Journal" category to **Milestones**, for the two
 > badges left in it (Beyond the Sheet, The Collector) that were never about notes.
 > The achievements screen reads the live count from code, so it always matches what's built.
+> **Nothing is hidden (v0.6.12, 2026-12-09):** every achievement always shows its name,
+> requirement and progress. Where the design sections below say "hidden", that is history.
 > Each is evaluated retroactively as a pure function of the day log + character state.
 >
 > **XP payouts are retired (v0.2.0):** achievements are badges/prestige ONLY — they pay no XP.
@@ -24,7 +26,7 @@
 | **Trigger** | Evaluated at each log + at day-close; pure functions over the entry log |
 | **Rarity** | Common → Uncommon → Rare → Epic → Legendary → **Mythic** (drives badge styling, see Style Guide) |
 | **Reward** | A collectible badge (XP payouts retired in v0.2.0 — badges only) |
-| **Hidden** | Some are 🔒 secret until unlocked (shown as "???") for discovery delight |
+| **Hidden** | Removed in v0.6.12: every achievement is always shown with its name, requirement and progress, so you know what to work toward |
 | **Retroactive** | All milestone/volume achievements evaluate against imported history on first launch |
 | **Progress** | Multi-step achievements show a progress bar (e.g. "740 / 1,000 squats") |
 

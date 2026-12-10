@@ -1,5 +1,9 @@
 # Video Integration Research (Phase 3)
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 How ASCENDANT links exercise-form videos: requirements, per-exercise creator recommendations, integration approaches, and the licensing/API/offline realities for a **single-user, offline-first** Android app.
 
 ---

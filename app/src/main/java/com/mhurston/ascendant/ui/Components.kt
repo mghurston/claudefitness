@@ -136,7 +136,7 @@ fun XpBar(into: Long, forNext: Long, level: Int) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("LV $level", style = MaterialTheme.typography.labelMedium, color = XpGold,
                 fontWeight = FontWeight.Bold)
-            Caption("$into / $forNext XP")
+            Caption("${into.grouped()} / ${forNext.grouped()} XP")
         }
         ProgressTrack(fraction = frac, color = XpGold, height = 12.dp)
     }

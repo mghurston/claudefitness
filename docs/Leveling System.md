@@ -1,5 +1,7 @@
 # Leveling System
 
+> **Current behavior (2026-12-09):** `Screens.md` (each tab) and `Decisions.md` (what was decided and why).
+
 > ## ⚠ XP MODEL SUPERSEDED — see `XP Simplification Spec.md`
 > The shipped XP model (v0.2.0+, 2026-07-05) is **calorie-based with zero multipliers**:
 >

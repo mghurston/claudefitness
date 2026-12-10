@@ -55,12 +55,12 @@ fun DashboardScreen(
     state: UiState,
     onAddReps: (ExerciseKind, Int) -> Unit,
     onAddMiles: (Double) -> Unit,
+    modifier: Modifier = Modifier,
     onSetWalkMinutes: (Int) -> Unit = {},
     onQuickLog: () -> Unit,
     onResetToday: () -> Unit,
     onToggleFavVideo: (String) -> Unit,
     onAddUserVideo: (String, String, String) -> Unit,
-    modifier: Modifier = Modifier,
     onAddCustomReps: (String, Int) -> Unit = { _, _ -> },
     onAddCustomDistance: (String, Double) -> Unit = { _, _ -> },
     onAddCustomMinutes: (String, Int) -> Unit = { _, _ -> },
@@ -84,6 +84,12 @@ fun DashboardScreen(
     val c = state.character
     val today = state.today
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmQuickLog by remember { mutableStateOf(false) }
+    // The last one-tap Reset, offered back as "Undo" for a few seconds (null = no offer).
+    var undoOffer by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(undoOffer) {
+        if (undoOffer != null) { kotlinx.coroutines.delay(8_000); undoOffer = null }
+    }
     var videoFor by remember { mutableStateOf<String?>(null) }
     // The custom exercise whose daily-goal assignment is being changed (null = picker closed).
     var pickingGoalFor by remember {
@@ -100,7 +106,14 @@ fun DashboardScreen(
             onPickCardio = { mode, rate, intensity ->
                 onSetCustomCardio(live.id, mode, rate, intensity)
             },
-            onDismiss = { pickingGoalFor = null }
+            onDismiss = { pickingGoalFor = null },
+            // ex is the exercise as it was when the picker opened, so Cancel puts it back.
+            onCancel = {
+                onSetCustomGoal(ex.id, ex.goal)
+                if (ex.goal == com.mhurston.ascendant.domain.ExerciseGoal.CARDIO)
+                    onSetCustomCardio(ex.id, ex.cardioMode, ex.cardioRate, ex.cardioIntensity)
+                pickingGoalFor = null
+            }
         )
     }
 
@@ -111,6 +124,21 @@ fun DashboardScreen(
             onToggleFav = onToggleFavVideo,
             onAddUrl = onAddUserVideo,
             onDismiss = { videoFor = null }
+        )
+    }
+
+    if (confirmQuickLog) {
+        AlertDialog(
+            onDismissRequest = { confirmQuickLog = false },
+            title = { Text("Log a full day?") },
+            text = { Text("Sets each of the five lifts to 100 reps for today and tops walking " +
+                "up to 5 miles. Use it for a day you trained but didn't log as you went.") },
+            confirmButton = {
+                TextButton(onClick = { onQuickLog(); confirmQuickLog = false }) {
+                    Text("Log it", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmQuickLog = false }) { Text("Cancel") } }
         )
     }
 
@@ -130,8 +158,12 @@ fun DashboardScreen(
         )
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalUndoOffer provides { what, undo -> undoOffer = what to undo }
+    ) {
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
@@ -189,6 +221,7 @@ fun DashboardScreen(
                     id = ex.id,
                     name = ex.name,
                     reps = reps[ex.id] ?: 0,
+                    goal = ex.goal,
                     onAdd = { onAddCustomReps(ex.id, it) },
                     onChangeGoal = { pickingGoalFor = ex }
                 )
@@ -201,6 +234,7 @@ fun DashboardScreen(
         val upperReps = today.pushTotal() + today.curls + credited(upperGoal)
         CollapsibleSection("Upper Body", "$upperReps / 200") {
             VariantGoalSection(
+                goalName = "Push-ups",
                 variants = com.mhurston.ascendant.domain.PushExercise.entries.map { it.id to it.label },
                 breakdown = today.pushBreakdown(),
                 total = today.pushTotal(),
@@ -215,6 +249,7 @@ fun DashboardScreen(
         val coreGoal = com.mhurston.ascendant.domain.ExerciseGoal.CORE
         CollapsibleSection("Core", "${today.coreTotal() + credited(coreGoal)} / 100") {
             VariantGoalSection(
+                goalName = "Core",
                 variants = com.mhurston.ascendant.domain.CoreExercise.entries.map { it.id to it.label },
                 breakdown = today.coreBreakdown(),
                 total = today.coreTotal(),
@@ -306,7 +341,7 @@ fun DashboardScreen(
 
         Spacer(Modifier.height(20.dp))
         Button(
-            onClick = onQuickLog,
+            onClick = { confirmQuickLog = true },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = ManaPurple)
         ) { Text("⚡ Quick-Log Full Day", fontWeight = FontWeight.Bold) }
@@ -317,6 +352,33 @@ fun DashboardScreen(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
         ) { Text("Reset Today") }
         Spacer(Modifier.height(24.dp))
+    }
+    undoOffer?.let { (what, undo) ->
+        UndoBar(
+            text = "$what reset",
+            onUndo = { undo(); undoOffer = null },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        )
+    }
+    }
+    }
+}
+
+/** The short-lived "Undo" offer after a one-tap Reset. */
+@Composable
+private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = com.mhurston.ascendant.ui.theme.PanelAlt)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            BodyText(text, modifier = Modifier.weight(1f))
+            TextButton(onClick = onUndo) {
+                Text("Undo", color = AuraCyan, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -333,7 +395,7 @@ private fun QuestSection(state: UiState) {
         summary = if (allDailyClear) "ALL CLEAR ✓" else "$dailyDone / ${daily.size}",
         defaultExpanded = false
     ) {
-        Caption("Goals layered on today's training. XP comes from calories — these are badges.")
+        Caption("Goals layered on today's training. XP comes from calories. These are badges.")
         Spacer(Modifier.height(6.dp))
         daily.forEach { QuestRow(it) }
     }
@@ -365,7 +427,7 @@ private fun QuestRow(q: com.mhurston.ascendant.domain.Quest) {
             Caption(q.desc)
             Spacer(Modifier.height(6.dp))
             ProgressTrack(fraction = q.progress, color = if (q.done) XpGold else AuraCyan)
-            Caption("${q.current} / ${q.target}")
+            Caption("${q.current.grouped()} / ${q.target.grouped()}")
         }
     }
 }
@@ -380,14 +442,14 @@ private fun DecayBanner(idleDays: Int, penalty: Long, perDay: Long) {
             Text("⚠ You lose XP every day you don't train", color = DangerRed,
                 fontWeight = FontWeight.Bold)
             Caption(
-                "A skipped day costs a full day's work (−$perDay XP — the 5-mile cardio goal " +
-                    "plus 500 reps); a partial day costs whatever's left of it. " +
+                "A skipped day costs a full day's work (−${perDay.grouped()} XP, the 5-mile cardio " +
+                    "goal plus 500 reps); a partial day costs whatever's left of it. " +
                     if (penalty > 0)
-                        "$idleDays skipped day(s) → −$penalty XP, gone for good. Today isn't " +
-                            "counted until midnight — log anything to stop the loss."
+                        "${countOf(idleDays, "skipped day")} → −${penalty.grouped()} XP, gone for good. Today isn't " +
+                            "counted until midnight. Log anything to stop the loss."
                     else
                         "You're current: nothing is being lost right now. Today isn't counted " +
-                            "until midnight — log anything to keep it that way."
+                            "until midnight. Log anything to keep it that way."
             )
         }
     }
@@ -472,6 +534,7 @@ internal data class CustomGoalEntry(
     val id: String,
     val name: String,
     val reps: Int,
+    val goal: com.mhurston.ascendant.domain.ExerciseGoal,
     val onAdd: (Int) -> Unit,
     val onChangeGoal: () -> Unit
 )
@@ -490,7 +553,7 @@ private fun CustomGoalRow(entry: CustomGoalEntry) {
             fontWeight = FontWeight.Bold)
     }
     Spacer(Modifier.height(6.dp))
-    GoalChip("🎯 Change goal") { entry.onChangeGoal() }
+    GoalChip(goalChipLabel(entry.goal)) { entry.onChangeGoal() }
     Spacer(Modifier.height(6.dp))
     RepControls(current = entry.reps, onAdd = entry.onAdd)
 }
@@ -501,6 +564,7 @@ private fun CustomGoalRow(entry: CustomGoalEntry) {
  *  keys match the variant ids); all reps sum 1:1 toward the single target. */
 @Composable
 private fun VariantGoalSection(
+    goalName: String,
     variants: List<Pair<String, String>>, // id to label
     breakdown: Map<String, Int>,
     total: Int,
@@ -519,11 +583,11 @@ private fun VariantGoalSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Caption("Log any of these — they all count toward the goal.",
-                    modifier = Modifier.weight(1f))
+                BodyText(goalName, modifier = Modifier.weight(1f))
                 Text("$total / $target", color = if (total >= target) XpGold else TextDim,
                     fontWeight = FontWeight.Bold)
             }
+            Caption("Any of these count toward it.")
             if (over > 0) {
                 Spacer(Modifier.height(2.dp))
                 Text("OVERDRIVE +$over", color = XpGold,
@@ -631,7 +695,7 @@ private fun CardioCustomRow(
                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(6.dp))
-            GoalChip("🎯 Change goal") { onChangeGoal() }
+            GoalChip(goalChipLabel(exercise.goal)) { onChangeGoal() }
             Spacer(Modifier.height(6.dp))
             if (byTime) MinuteControls(minutes = amount.roundToInt(), onAdd = onAddMinutes)
             else MileControls(miles = amount, onAdd = onAddMiles)
@@ -691,8 +755,9 @@ private fun MinuteControls(minutes: Int, onAdd: (Int) -> Unit) {
                 custom.toIntOrNull()?.let { if (it != 0) onAdd(it) }
                 custom = ""
             }
+            val offerUndo = LocalUndoOffer.current
             AddBtn("Reset", Modifier.weight(1f), contentColor = DangerRed) {
-                if (minutes != 0) onAdd(-minutes)
+                if (minutes != 0) { val was = minutes; onAdd(-was); offerUndo(countOf(was, "minute")) { onAdd(was) } }
             }
         }
     }
@@ -834,6 +899,11 @@ private fun FormVideoChip(onClick: () -> Unit) {
     }
 }
 
+/** What a custom exercise counts toward, as the label of the chip that changes it. */
+internal fun goalChipLabel(goal: com.mhurston.ascendant.domain.ExerciseGoal): String =
+    if (goal == com.mhurston.ascendant.domain.ExerciseGoal.NONE) "🎯 Counts toward: no goal (XP only)"
+    else "🎯 Counts toward: ${goal.label}"
+
 /** Bordered chip for a custom exercise's goal assignment. Same shape and hit area as
  *  [FormVideoChip] so it reads as a button, not a caption. */
 @Composable
@@ -915,7 +985,7 @@ private fun ExtrasSection(
 
     CollapsibleSection(
         title = "Extra Work",
-        summary = "${oneOffs.size + customExercises.size}",
+        summary = countOf(oneOffs.size + customExercises.size, "item"),
         action = { AddLink("One-off") { showOneOff = true } }
     ) {
     Caption("One-offs (a run, a class) are logged to today only. Pin one to make it a daily option.")
@@ -970,7 +1040,7 @@ private fun ExtrasSection(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                GoalChip("🎯 Count toward a goal") { onSetGoal(ex) }
+                GoalChip(goalChipLabel(ex.goal)) { onSetGoal(ex) }
                 Spacer(Modifier.height(8.dp))
                 RepControls(current = reps, onAdd = { onAddReps(ex.id, it) })
             }
@@ -998,7 +1068,8 @@ internal fun ExerciseGoalDialog(
         com.mhurston.ascendant.domain.CardioRate,
         com.mhurston.ascendant.domain.CardioIntensity
     ) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCancel: () -> Unit = onDismiss
 ) {
     val isCardio = exercise.goal == com.mhurston.ascendant.domain.ExerciseGoal.CARDIO
     AlertDialog(
@@ -1045,7 +1116,8 @@ internal fun ExerciseGoalDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } }
     )
 }
 
@@ -1138,7 +1210,7 @@ internal fun OneOffDialog(
         title = { Text(if (editing) "Edit one-off" else "Log a one-off") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Caption("A single activity for today — a bike ride, a lifting set, a class. " +
+                Caption("A single activity for today: a bike ride, a lifting set, a class. " +
                     "Fill any fields; calories become XP (1 kcal = 1 XP).")
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.OutlinedTextField(
@@ -1209,12 +1281,13 @@ internal fun OneOffDialog(
                     onValueChange = { v -> kcalText = v.filter { it.isDigit() }.take(5) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    label = { Text("Calories — blank = use estimate") },
+                    label = { Text("Calories (blank = use estimate)") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 if (finalKcal <= 0 && manualKcal == null) {
-                    Text("Enter reps, distance, or calories to earn XP",
+                    Text("Enter reps, distance, or calories to earn XP. Minutes count toward " +
+                        "the doctor goal on the Log tab.",
                         color = TextDim, style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold)
                 } else {
@@ -1281,8 +1354,9 @@ private fun RepControls(current: Int, onAdd: (Int) -> Unit) {
                 custom.toIntOrNull()?.let { if (it != 0) onAdd(it) }
                 custom = ""
             }
+            val offerUndo = LocalUndoOffer.current
             AddBtn("Reset", Modifier.weight(1f), contentColor = DangerRed) {
-                if (current != 0) onAdd(-current)
+                if (current != 0) { val was = current; onAdd(-was); offerUndo(countOf(was, "rep")) { onAdd(was) } }
             }
         }
     }
@@ -1308,8 +1382,12 @@ private fun MileControls(miles: Double, onAdd: (Double) -> Unit) {
                 custom.toDoubleOrNull()?.let { if (it != 0.0) onAdd(it) }
                 custom = ""
             }
+            val offerUndo = LocalUndoOffer.current
             AddBtn("Reset", Modifier.weight(1f), contentColor = DangerRed) {
-                if (miles != 0.0) onAdd(-miles)
+                if (miles != 0.0) {
+                    val was = miles; onAdd(-was)
+                    offerUndo("${"%.1f".format(java.util.Locale.US, was)} mi") { onAdd(was) }
+                }
             }
         }
     }
@@ -1317,7 +1395,7 @@ private fun MileControls(miles: Double, onAdd: (Double) -> Unit) {
 
 /** Compact bordered numeric entry — type any value (e.g. "12") and tap Add. */
 @Composable
-private fun NumberField(
+internal fun NumberField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,

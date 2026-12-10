@@ -1,5 +1,7 @@
 # Deployment Plan
 
+> **Current behavior (2026-12-09):** `Screens.md` (each tab) and `Decisions.md` (what was decided and why).
+
 A complete guide to building ASCENDANT and getting it onto **your own phone** with the least friction. Because this is a **personal, single-user, non-distributed** app, the goal is "build → on my phone," not Play Store publishing.
 
 ---

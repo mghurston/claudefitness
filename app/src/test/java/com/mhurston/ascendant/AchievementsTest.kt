@@ -58,4 +58,18 @@ class AchievementsTest {
         assertTrue("no achievement is fed by notes any more",
             Achievements.ALL.none { it.category == "Journal" })
     }
+
+    @Test
+    fun loggedDays_skipTodaysEmptyPlaceholder() {
+        // The view model appends an empty row for today when nothing is logged yet; the Log tab
+        // counts stored days only, so "N total logged days" must match it.
+        val stored = listOf(DayData(LocalDate.of(2026, 12, 6), pushups = 50),
+            DayData(LocalDate.of(2026, 12, 7), pushups = 50))
+        val today = LocalDate.of(2026, 12, 9)
+        val withPlaceholder = stored + DayData(today)
+        val full = Progression.rebuildFull(withPlaceholder, today, recordedDays = stored.size)
+        val byId = full.achievements.associateBy { it.def.id }
+        assertEquals(2, byId["beyond_sheet"]?.current)
+        assertEquals(2, byId["import_complete"]?.current)
+    }
 }

@@ -64,7 +64,7 @@ fun AchievementsScreen(state: UiState, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(20.dp))
-        ScreenTitle("Achievements")
+        ScreenTitle("Trophies")
         ScreenSubtitle("$unlocked / ${achievements.size} unlocked")
         Spacer(Modifier.height(12.dp))
         LazyColumn {
@@ -124,7 +124,6 @@ private fun CategoryHeader(
 private fun AchievementRow(st: AchStatus) {
     val color = rarityColor(st.def.rarity)
     val locked = !st.unlocked
-    val hiddenLocked = locked && st.def.hidden
     Card(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(
@@ -145,33 +144,38 @@ private fun AchievementRow(st: AchStatus) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (hiddenLocked) "?" else if (st.unlocked) "★" else "🔒",
+                    if (st.unlocked) "★" else "🔒",
                     color = if (locked) TextDim else color, fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.size(12.dp))
+            // Rarity and EARNED sit on the title line, so every progress bar below runs the
+            // full width of the card instead of shrinking around a longer rarity name.
             Column(Modifier.weight(1f)) {
-                Text(
-                    if (hiddenLocked) "???" else st.def.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (locked) TextDim else MaterialTheme.colorScheme.onSurface
-                )
-                Caption(if (hiddenLocked) "Hidden — keep training to discover it." else st.def.desc)
-                if (!st.unlocked && !st.def.hidden && st.target > 1) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Text(
+                        st.def.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (locked) TextDim else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (st.unlocked) {
+                            Text("✓ EARNED", style = MaterialTheme.typography.labelMedium,
+                                color = SuccessGreen, fontWeight = FontWeight.Bold)
+                        }
+                        Text(st.def.rarity.name, style = MaterialTheme.typography.labelMedium,
+                            color = color, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Caption(st.def.desc)
+                if (!st.unlocked && st.target > 1) {
                     Spacer(Modifier.height(6.dp))
                     ProgressTrack(fraction = st.current.toFloat() / st.target, color = color)
-                    Caption("${st.current} / ${st.target}")
+                    Caption("${st.current.grouped()} / ${st.target.grouped()}")
                 }
-            }
-            Spacer(Modifier.size(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                if (st.unlocked) {
-                    Text("✓ EARNED", style = MaterialTheme.typography.labelMedium,
-                        color = SuccessGreen, fontWeight = FontWeight.Bold)
-                }
-                Text(st.def.rarity.name, style = MaterialTheme.typography.labelMedium, color = color,
-                    fontWeight = FontWeight.Bold)
             }
         }
     }

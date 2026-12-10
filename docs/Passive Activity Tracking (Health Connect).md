@@ -1,5 +1,7 @@
 # Passive Activity Tracking via Health Connect
 
+> **Current behavior (2026-12-09):** `Screens.md` (each tab) and `Decisions.md` (what was decided and why).
+
 Status: **BUILT** (v0.1.3, versionCode 4). Shipped in package `com.mhurston.ascendant.health`
 (`HealthConnect.kt` + `PassiveSync.kt`), DB migrated v7→v8, dependency pinned to
 `connect-client` (now on **1.1.0 stable** since the SDK 36 upgrade; the alpha10 pin below is history).

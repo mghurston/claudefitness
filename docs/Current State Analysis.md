@@ -1,5 +1,9 @@
 # Current State Analysis
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 **Project:** ASCENDANT — Personal Anime-Themed Fitness RPG
 **Source artifact:** `Anime_Workout_Tracker_30_Days.xlsx` (Sheet1)
 **Analysis date:** 2026-06-13

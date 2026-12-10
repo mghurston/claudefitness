@@ -1,5 +1,9 @@
 # Wireframes (Low-Fidelity)
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 ASCII low-fi wireframes for the six required screens, plus key overlays. These define **layout, hierarchy, and interaction zones** — not final visuals (see `Style Guide.md`). Target: phone portrait, ~360–412dp wide, bottom nav, single-hand reach. `[ ]` button · `( )` icon · `▓/░` filled/empty bar · `◴` ring.
 
 ---

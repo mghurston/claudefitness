@@ -1,5 +1,7 @@
 # User Flows
 
+> **Current behavior (2026-12-09):** `Screens.md` (each tab) and `Decisions.md` (what was decided and why).
+
 Step-by-step flows for the six required journeys **as originally designed**. Notation: `→` next step, `[Screen]`, `(decision)`, `★` animation/feedback moment, `⚠` edge case. Screen layouts are in `Wireframes.md`.
 
 > **⚠ Design-time doc.** The shipped app diverges: there are no XP multipliers or

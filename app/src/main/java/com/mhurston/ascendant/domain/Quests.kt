@@ -42,16 +42,16 @@ object Quests {
         val burnTarget = Calories.dailyBurnTarget(profile)
         val isBossDay = today.dayOfWeek in setOf(DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)
         return listOf(
-            Quest("d_full", if (isBossDay) "Boss Rush — clear the day" else "Clear the day",
+            Quest("d_full", if (isBossDay) "Boss Rush: clear the day" else "Clear the day",
                 if (isBossDay)
                     "Boss day (Wed/Fri/Sat): hit 100% across all of today's training targets."
                 else
                     "Hit 100% across all of today's training targets.",
                 compPct, 100, Cadence.DAILY),
-            Quest("d_burn", "Burn $burnTarget active calories",
-                "Everything counts — reps, miles, cardio, extras.", burn, burnTarget, Cadence.DAILY),
+            Quest("d_burn", "Burn ${"%,d".format(burnTarget)} active calories",
+                "Everything counts: reps, miles, cardio, extras.", burn, burnTarget, Cadence.DAILY),
             Quest("d_pushups", "Complete 100 push-ups",
-                "The cornerstone lift — chest to floor.", d.pushups, 100, Cadence.DAILY),
+                "The cornerstone lift. Chest to floor.", d.pushups, 100, Cadence.DAILY),
             Quest("d_safety", "Do 20 reps of anything",
                 "Bare minimum keeps the streak alive.", anyReps, 20, Cadence.DAILY),
             Quest("d_walk", "Walk ${Progression.MILE_TARGET.toInt()} miles",
@@ -70,7 +70,7 @@ object Quests {
         return listOf(
             Quest("w_strength5", "Train strength 5 of 7 days",
                 "Show up for strength five days this week.", strengthDays, 5, Cadence.WEEKLY),
-            Quest("w_burn", "Burn $weekTarget calories this week",
+            Quest("w_burn", "Burn ${"%,d".format(weekTarget)} calories this week",
                 "Every active minute adds up.", weekBurn, weekTarget, Cadence.WEEKLY),
             Quest("w_miles25", "Walk ${WEEK_MILES} miles this week",
                 "The 5-mile daily goal on 5 days, with 2 off.", weekMiles, WEEK_MILES, Cadence.WEEKLY),

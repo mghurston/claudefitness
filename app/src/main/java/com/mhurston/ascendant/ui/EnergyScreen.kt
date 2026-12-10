@@ -115,6 +115,35 @@ fun EnergyScreen(
         ScreenTitle("Energy Balance")
         ScreenSubtitle("Uses today's logged activity")
         Spacer(Modifier.height(12.dp))
+        // Results first: what today's food and activity come to. The profile form below
+        // feeds these numbers and rarely changes.
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Stat("Maintenance", "${est.maintenance.grouped()} kcal", XpGold)
+                Stat("  • resting burn (maintenance adds 7%)", "${est.bmr.grouped()} kcal", TextDim)
+                Spacer(Modifier.height(8.dp))
+                Stat("Calories consumed", "${est.consumed.grouped()} kcal", AuraCyan)
+                Spacer(Modifier.height(8.dp))
+                // The same number the day's diet XP uses, so the screen and the XP agree.
+                // Shown as a plain amount ("6 kcal under"), never a negative under "Under".
+                val over = est.net > 0
+                Stat(
+                    when { over -> "Over maintenance"; est.net < 0 -> "Under maintenance"; else -> "At maintenance" },
+                    "${kotlin.math.abs(est.net).grouped()} kcal",
+                    if (over) DangerRed else AuraCyan
+                )
+                Spacer(Modifier.height(8.dp))
+                Stat("Activity burned today", "${est.activityBurn.grouped()} kcal", TextDim)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Caption("Estimates only, from your age, sex, height and weight. Food is scored against maintenance: " +
+                "eat under it to gain XP, over it to lose XP. Activity earns its own XP and " +
+                "is not part of the food comparison.")
+        Spacer(Modifier.height(20.dp))
 
         // Units toggle
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -163,32 +192,6 @@ fun EnergyScreen(
             WeightGoalCard(p, imperial, onResetGoalStart)
         }
 
-        Spacer(Modifier.height(20.dp))
-        Card(
-            Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Stat("Maintenance", "${est.maintenance} kcal", XpGold)
-                Stat("  • resting (BMR) x 1.07", "${est.bmr} kcal", TextDim)
-                Spacer(Modifier.height(8.dp))
-                Stat("Calories consumed", "${est.consumed} kcal", AuraCyan)
-                Spacer(Modifier.height(8.dp))
-                // The same number the day's diet XP uses, so the screen and the XP agree.
-                val over = est.net > 0
-                Stat(
-                    if (over) "Over maintenance" else "Under maintenance",
-                    "${if (over) "+" else ""}${est.net} kcal",
-                    if (over) DangerRed else AuraCyan
-                )
-                Spacer(Modifier.height(8.dp))
-                Stat("Activity burned today", "${est.activityBurn} kcal", TextDim)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Caption("Estimates only. BMR via Mifflin–St Jeor. Food is scored against maintenance: " +
-                "eat under it to gain XP, over it to lose XP. Activity earns its own XP and " +
-                "is not part of the food comparison.")
 
         Spacer(Modifier.height(20.dp))
         HealthConnectCard(
@@ -234,7 +237,7 @@ private fun HealthConnectCard(
                     SectionHeader("Sync steps & activity")
                     Caption(if (available)
                             "Reads steps & active calories your phone (and any watch) already " +
-                                "track via Health Connect, and earns full XP — no manual logging."
+                                "track via Health Connect, and earns full XP. No manual logging."
                         else
                             "Health Connect isn't available on this device, so passive tracking " +
                                 "is off. Logged workouts still work normally.")
@@ -252,7 +255,7 @@ private fun HealthConnectCard(
             }
             if (available && enabled) {
                 Spacer(Modifier.height(10.dp))
-                Stat("Steps today", "$stepsToday", AuraCyan)
+                Stat("Steps today", stepsToday.grouped(), AuraCyan)
                 Stat("Last synced", formatSyncTime(lastSync), TextDim)
             }
         }
@@ -270,8 +273,11 @@ private fun formatSyncTime(instant: String?): String {
     else ldt.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, h:mm a"))
 }
 
-private fun trimNum(v: Double): String =
-    if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+/** Metric fields show one decimal at most ("96.2", "183"), like the whole pounds in US units. */
+private fun trimNum(v: Double): String {
+    val r = Math.round(v * 10) / 10.0
+    return if (r == r.toLong().toDouble()) r.toLong().toString() else r.toString()
+}
 
 private fun wholeStr(v: Double): String = v.roundToInt().toString()
 
@@ -302,7 +308,7 @@ private fun ReminderCard(enabled: Boolean, onSet: (Boolean) -> Unit) {
                         .atStartOfDay(java.time.ZoneOffset.UTC)
                         .withZoneSameInstant(java.time.ZoneId.systemDefault())
                         .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US))
-                    Caption("Fires daily at $localTime your time (UTC midnight), stronger on " +
+                    Caption("Fires daily at $localTime, stronger on " +
                         "Wed/Fri/Sat. Local only, no internet.")
                 }
                 Switch(
@@ -348,7 +354,7 @@ private fun WeightGoalCard(p: Profile, imperial: Boolean, onResetGoalStart: (Dou
             }
             Spacer(Modifier.height(10.dp))
             val msg = when {
-                p.goalReached -> "🎉 Goal reached — set a new one!"
+                p.goalReached -> "🎉 Goal reached! Set a new one."
                 losing -> "${disp(toGoKg)} $unit to lose to hit your goal."
                 else -> "${disp(toGoKg)} $unit to gain to hit your goal."
             }

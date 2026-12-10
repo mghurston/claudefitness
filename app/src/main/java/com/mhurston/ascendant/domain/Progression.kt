@@ -323,9 +323,10 @@ object Progression {
         days: List<DayData>,
         today: LocalDate? = null,
         decayAnchor: LocalDate? = null,
-        profile: Profile = Profile()
+        profile: Profile = Profile(),
+        recordedDays: Int? = null
     ): FullBuild {
         val (state, derived) = rebuild(days, today, decayAnchor, profile)
-        return FullBuild(state, derived, Achievements.evaluate(days, state, profile))
+        return FullBuild(state, derived, Achievements.evaluate(days, state, profile, recordedDays))
     }
 }

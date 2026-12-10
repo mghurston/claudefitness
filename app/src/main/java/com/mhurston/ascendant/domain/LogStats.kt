@@ -25,7 +25,9 @@ data class PeriodStats(
     /** Doctor-guideline minutes (vigorous counted double). See Guideline.minutes. */
     val guidelineMinutes: Double = 0.0,
     /** Full-body strength days by the guideline rule (Guideline.isStrengthDay). */
-    val strengthDays: Int = 0
+    val strengthDays: Int = 0,
+    /** Days with any reps in the five lifts: the sessions [avgRepsPerSession] averages over. */
+    val liftingDays: Int = 0
 ) {
     /** Per-week rates for the doctor's guideline. A 7-day period is its own week; a month
      *  is averaged over its weeks. */
@@ -36,6 +38,9 @@ data class PeriodStats(
     val avgCardioGoalKcal: Double get() = if (days == 0) 0.0 else cardioGoalKcal / days
     val avgStrengthReps: Double get() = if (days == 0) 0.0 else strengthReps.toDouble() / days
     val avgStrengthGoalReps: Double get() = if (days == 0) 0.0 else strengthGoalReps.toDouble() / days
+    /** Reps per lifting day. Rest days are left out, so the number reads the same on a week,
+     *  a month or the last 7 days, always against the same 500-rep session goal. */
+    val avgRepsPerSession: Double get() = if (liftingDays == 0) 0.0 else strengthReps.toDouble() / liftingDays
 }
 
 /** The month rows under the Log calendar. Weekly rows are null when the month has no
@@ -125,6 +130,7 @@ object LogStats {
         var completion = 0.0
         var minutes = 0.0
         var strengthDays = 0
+        var liftingDays = 0
         // Tracking starts at the first logged day; earlier days are left out, not scored 0.
         val firstTracked = sorted.firstOrNull()?.date ?: end.plusDays(1)
         val from = maxOf(start, firstTracked)
@@ -141,6 +147,7 @@ object LogStats {
             reps += day.strengthReps
             minutes += Guideline.minutes(profile, day)
             if (Guideline.isStrengthDay(day)) strengthDays++
+            if (day.strengthReps > 0) liftingDays++
             completion += Progression.completion(day, profile)
             d = d.plusDays(1)
         }
@@ -149,7 +156,8 @@ object LogStats {
             cardioKcal = cardio, cardioGoalKcal = cardioGoal,
             strengthReps = reps, strengthGoalReps = STRENGTH_GOAL_PER_DAY * n,
             avgCompletion = if (n == 0) 0.0 else completion / n,
-            guidelineMinutes = minutes, strengthDays = strengthDays
+            guidelineMinutes = minutes, strengthDays = strengthDays,
+            liftingDays = liftingDays
         )
     }
 }

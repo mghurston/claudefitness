@@ -10,6 +10,48 @@ it was before. That is the whole point of keeping it.
 
 ---
 
+## v0.6.13 - 2026-12-09
+**One-tap actions ask first or can be undone.** Quick-Log Full Day and Restore from JSON backup
+now confirm first (Restore says that days in the backup replace the same days on the phone).
+An exercise's Reset on the Train tab shows an "Undo" bar for 8 seconds.
+**A skipped day shows what it cost.** A past day with no record read "0% · +0 XP" in the day
+view while the Hero total charged it. It now reads "0% · −735 XP (skipped day)".
+**The day editor matches the Train tab.** Same groups (Upper Body, Core, Lower Body, Cardio)
+with the same totals, each group's custom exercises inside it, and Train's controls (+10, −10,
+a typed amount, Add; +15 / −15 for minutes). It used to head the upper-body group "Push-ups"
+and list Squats, Calf Raises and Curls under Core. Dates read "Fri, Dec 5" (was 2026-12-05).
+**Labels.** Upper Body shows "Push-ups 0 / 100" and "Curls 0 / 100" as its two goals. The
+Trophies tab's screen is titled Trophies (was Achievements). "Guideline minutes" is "Doctor
+minutes"; Hero's "(−735 idle)" is "(−735 for skipped days)"; achievements spell out Strength,
+Discipline and the rest (was STR, DIS); "Ten-Thousand Reps" is "Ten-Thousand Push-ups";
+"Change goal" shows the current choice ("Counts toward: Core") and the picker has Cancel;
+"Under maintenance −6 kcal" reads "Under maintenance 6 kcal"; "1 skipped day(s)" reads
+"1 skipped day"; "Extra Work 0" reads "0 items". Help text drops the formulas and terms
+(square roots, Mifflin-St Jeor, BMR x 1.07, UTC midnight, "original spreadsheet columns").
+**Layout.** The Energy tab opens on the maintenance card, with the profile form below it.
+Hero's level card shows the level progress bar instead of a third rank badge. Achievement
+progress bars all run the full card width (rarity moved to the title line). Big numbers have
+thousands separators everywhere ("27,943 XP").
+**Found in full QA.** Trophies counted today's empty placeholder as a logged day ("191 / 1,000"
+while the Log said 190 days recorded); it now counts stored days only. Metric weight and height
+showed raw decimals ("96.16158244212751"); they round to one place ("96.2"). Quest titles group
+numbers ("Burn 4,410 calories this week"). An exercise's Undo bar stays 8 seconds.
+**No long dashes in app text.** Fourteen lines (Train banner, quests, reminder, About, Energy,
+videos) use a colon, a period or parentheses instead.
+Display only: XP, completion and achievement unlocks are unchanged.
+
+## v0.6.12 - 2026-12-09
+**Strength reads the same on every Log card.** Two lines, in the same order as Cardio (app
+goal, then doctor): "Reps per lifting day" (X / 500) and "Full-body days" (X / 2 a week, the
+doctor guideline), with a note saying what a full-body day is. Before, the rep line averaged over every day including rest days and
+switched between "reps a day" on week cards and a straight total on the month card (e.g.
+"1,120 / 4,000 reps"), so the same training read as 28% on one card and 32% on another. Reps
+now average over the days you lifted only. Display only: XP and completion are unchanged.
+**Month cardio is a daily average too.** The month card showed a straight total ("2,900 /
+4,616 kcal") while every other card showed kcal a day. It now shows kcal a day like the rest.
+**No more hidden achievements.** Double Overdrive and The Collector showed as "???" until
+earned. Every achievement now shows its name, what it takes and its progress bar.
+
 ## v0.6.11 - 2026-12-09
 **Doctor strength days now need a full-body session.** A day counts toward the "2 days a week"
 strength guideline only when upper body (push + curls), lower body (squats + calf raises) and

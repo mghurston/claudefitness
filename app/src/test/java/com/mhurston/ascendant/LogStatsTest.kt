@@ -116,7 +116,25 @@ class LogStatsTest {
             Progression.carryForward(log, 90.0), profile).highestWeek!!
         assertEquals(160.0, wk.minutesPerWeek, 1e-6)
         assertEquals(2.0, wk.strengthDaysPerWeek, 1e-9)
+        // Reps average over the 3 days with lifts (110 + 100 + 100), not all 7 days.
+        assertEquals(3, wk.liftingDays)
+        assertEquals(310.0 / 3, wk.avgRepsPerSession, 1e-9)
         assertEquals(GuidelineStatus.MEETING, Guideline.cardioStatus(wk.minutesPerWeek))
         assertEquals(GuidelineStatus.MEETING, Guideline.strengthStatus(wk.strengthDaysPerWeek))
+    }
+
+    @Test fun repsPerSessionIgnoresRestDays() {
+        // 400 reps on one day of a week is 400 a session, whether read as a week or a month.
+        val log = listOf(DayData(d("2026-11-02"), pushups = 100, squats = 100, legLifts = 100,
+            curls = 100, weightKg = 90.0))
+        val byDate = log.associateBy { it.date }
+        val wk = LogStats.period(d("2026-11-01"), d("2026-11-07"), log, byDate, profile)
+        val mo = LogStats.period(d("2026-11-01"), d("2026-11-30"), log, byDate, profile)
+        assertEquals(400.0, wk.avgRepsPerSession, 1e-9)
+        assertEquals(400.0, mo.avgRepsPerSession, 1e-9)
+        // No lifting at all: no sessions, nothing to average.
+        val empty = LogStats.period(d("2026-11-03"), d("2026-11-07"), log, byDate, profile)
+        assertEquals(0, empty.liftingDays)
+        assertEquals(0.0, empty.avgRepsPerSession, 1e-9)
     }
 }

@@ -1,5 +1,9 @@
 # Spreadsheet-to-App Mapping
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 **Purpose:** Define exactly how every element of `Anime_Workout_Tracker_30_Days.xlsx` migrates into the ASCENDANT app's data model, and how the existing 30 days of history are imported. This guarantees **Success Criterion #1: the Google Sheet can be fully replaced** with zero data loss.
 
 ---

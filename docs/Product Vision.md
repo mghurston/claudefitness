@@ -1,5 +1,9 @@
 # Product Vision — ASCENDANT
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 > *"A workout tracker tells you what you did. ASCENDANT makes you the protagonist of a story where doing it matters."*
 
 **Working title:** **ASCENDANT** *(codename; rename freely — alternatives: STAND PROUD, STAT QUEST, ARC, GAINS//BIZARRE)*

@@ -1,5 +1,11 @@
 # Technical Architecture
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+> Current build facts (2026-12-09): Kotlin + Compose as chosen here; Room schema v13, backup
+> schema 5; Gradle 9.7.0, AGP 9.3.1, Kotlin 2.4.10, compileSdk 37 / targetSdk 36, min SDK 26.
+
 Recommends the stack and structure for a **single-user, Android-only, offline-first** RPG fitness app, with a justified framework decision and a schema/architecture that makes the RPG state fully rebuildable from raw logs.
 
 ---

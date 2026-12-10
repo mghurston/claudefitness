@@ -1,5 +1,9 @@
 # Style Guide — ASCENDANT
 
+> **Design-time doc (June 2026), not current behavior.** What the app does today:
+> `Screens.md` (each tab), `Decisions.md` (what was decided and why), `Scoring Model.md` and
+> `XP Simplification Spec.md` (the math), `CHANGELOG.md` (what changed when).
+
 Complete visual system for an **anime-inspired RPG aesthetic**. All artwork must be **original or AI-generated in an inspired-by style** — no copyrighted characters, logos, or screenshots from any referenced work (see §10 Legal).
 
 ---

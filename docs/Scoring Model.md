@@ -1,8 +1,9 @@
 # Scoring Model (CURRENT)
 
 **Authoritative for daily completion, the Cardio goal, custom-exercise categories, and the
-five attributes, as shipped in v0.6.2 (2026-08-11).** Where a design doc in this folder
-disagrees, this file wins. XP itself is specified in `XP Simplification Spec.md`, which this
+five attributes, as shipped in v0.6.2 (2026-08-11), plus the Log tab stats and doctor guideline
+(§8, v0.6.9 to v0.6.12, 2026-12).** Updated 2026-12-09. Where a design doc in this folder
+disagrees, this file wins. Decisions behind these rules: `Decisions.md`. XP itself is specified in `XP Simplification Spec.md`, which this
 does not change.
 
 Every number here is resolved when the log is replayed, never stored per day. Re-pointing an
@@ -100,7 +101,7 @@ says what a unit of it is worth:
 | DISTANCE | miles | Walking pace | 1.2 kcal/kg/mi |
 | | | Running pace | 1.6 kcal/kg/mi |
 | | | Cycling pace | 0.45 kcal/kg/mi |
-| MINUTES | minutes | Light / Moderate / Hard | MET 4 / 6 / 9, burned as `MET × 3.5 × kg / 200` per minute |
+| MINUTES | minutes | Easy / Moderate / Vigorous (renamed from Light / Moderate / Hard in v0.6.9) | MET 4 / 6 / 9, burned as `MET × 3.5 × kg / 200` per minute |
 
 Its work is converted to **walk-equivalent miles** — the miles of walking that burn the same —
 and lands in `DayData.cardioEquivMiles`. Body weight cancels out of both conversions, so the
@@ -142,10 +143,12 @@ Resolved at read time from the day row plus the exercise definitions, never deno
 | `workout_day.cardioMinutes` | `"id:minutes"` — the built-in Bike (MET 8) and Swim (MET 7) |
 | DataStore `custom_exercises` | `id<\|>name<\|>archived<\|>GOAL<\|>MODE<\|>RATE<\|>INTENSITY` |
 
-Room schema **v12**. v11 added `customDistance`, v12 added `customMinutes`; both are plain
-`ADD COLUMN ... DEFAULT ''` migrations, so no logged day is ever rewritten.
+Room schema **v13**. v11 added `customDistance`, v12 added `customMinutes`, v13 (v0.6.9) added
+`walkMinutes` and `briskStepMinutes`; all are plain `ADD COLUMN` migrations, so no logged day
+is ever rewritten.
 
-Backup schema **5**. Days carry `customDistance` and `customMinutes`; custom exercises carry
+Backup schema **5**. Days carry `customDistance`, `customMinutes`, `walkMinutes` and
+`briskStepMinutes`; custom exercises carry
 `goal`, `cardioMode`, `cardioRate`, `cardioIntensity`. Every field is optional on restore and
 falls back to its default, so schema 1-4 backups restore with their meaning intact.
 
@@ -162,3 +165,43 @@ completion is no longer readable from the miles column.
   calories or XP — the same work burns the same either way.
 - No multipliers or bonus layers anywhere. See `XP Simplification Spec.md`; every prior "small
   bonus" was deliberately removed.
+
+## 8. Log tab stats and the doctor guideline (v0.6.9 to v0.6.12)
+
+Display only. None of this changes XP, completion or achievements. Code: `domain/LogStats.kt`,
+`domain/Guideline.kt`.
+
+**Periods.** Lowest and Highest week are the month's finished Sunday-to-Saturday weeks, ranked
+by average completion (one finished week shows once, as "Only finished week"). Last 7 days is
+the 7 finished days before today, in its own "Recent" section that ignores calendar paging.
+The month total runs through yesterday. Today and days before the first logged day are left
+out.
+
+**Cardio rows.** App goal: average cardio kcal a day vs the average cardio goal. Doctor:
+guideline minutes vs 150 a week (Kaiser / CDC: 150 to 300 moderate minutes, vigorous counts
+double). Under below 150, meeting 150 to 300, over above 300. Weeks show the week's total;
+the month and Last 7 days scale to a week.
+
+**Guideline minutes** (`Guideline.minutes`), the same rules for every user:
+
+| Source | Minutes |
+|---|---|
+| Health Connect steps | minutes at 100+ steps a minute (`briskStepMinutes`) |
+| Typed-in walking | the entered time, doubled at 4.5+ mph; with no time, the miles at 3 mph |
+| Bike, swim | the minutes, counted once (effort unknown) |
+| Distance customs | at the pace's typical speed; running counts double, cycling once |
+| Timed customs | by label: Easy and Moderate once, Vigorous double |
+| One-offs | entered minutes, else distance, else calories as a MET |
+| Light activity (under 3 MET) | earns XP, adds no minutes |
+
+**Strength rows.** App goal: reps per lifting day (strength reps averaged over days with any
+strength reps) vs 500. Doctor: full-body days vs 2 a week. A **full-body day**
+(`Guideline.isStrengthDay`) has 30+ reps in each of upper body (push-ups + curls), lower body
+(squats + calf raises) and core, after custom-exercise credit. "Extra only" customs fill no
+region. Under below 2, meeting at 2 or more (no "over"). Weeks show a whole number; the month
+and Last 7 days show one decimal.
+
+**Order and wording.** Every card shows Cardio then Strength, each as app goal then doctor, in
+the same units on every card (kcal a day, reps per lifting day, a week). The full-body
+definition appears once, under the Last 7 days card.
+

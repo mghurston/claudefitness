@@ -67,5 +67,10 @@ so test data doesn't inflate XP/level. (Use the Bash tool, not PowerShell — `/
   is his viewport into the app, so it stays up. Temp `shot*.png` files still get deleted.
 - Build green check: `BUILD SUCCESSFUL`. APK at `app\build\outputs\apk\debug\app-debug.apk`.
 
+## Judging feedback, reviews and QA findings
+Check every finding against `docs/Decisions.md` (what he decided and why) and `docs/Screens.md`
+(what each tab shows) before reporting it. Intended behavior is not an issue. Every reported
+issue comes with a suggested fix. Keep both docs current when a change ships.
+
 Deeper notes live in `C:\Users\mghur\.claude\projects\G--claudefitness\memory\` (toolchain,
 emulator-runbook). This file is the always-loaded backstop so they can't be missed.

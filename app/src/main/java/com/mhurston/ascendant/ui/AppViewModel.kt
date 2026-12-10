@@ -60,7 +60,10 @@ data class UiState(
     /** customExerciseId -> its definition (category, and how a Cardio one is measured). Archived
      *  definitions are included so past days keep the credit they earned. Pass to
      *  WorkoutDayEntity.toDayData and the other scoring helpers. */
-    val customSpecs: Map<String, CustomExercise> = emptyMap()
+    val customSpecs: Map<String, CustomExercise> = emptyMap(),
+    /** First day XP penalties apply (days before it are never charged). The Log uses it to
+     *  show what an unlogged past day cost. */
+    val decayAnchor: LocalDate? = null
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -111,7 +114,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val dayData = Progression.carryForward(rawDays, profile.weightKg)
             val todayData = dayData.firstOrNull { it.date == today } ?: todayEntity.toDayData(specs)
             // XP = calories only (burn − shortfall + diet); quests/achievements are badges.
-            val full = Progression.rebuildFull(dayData, today, anchor, profile)
+            val full = Progression.rebuildFull(dayData, today, anchor, profile, recordedDays = days.size)
             UiState(
                 loading = false,
                 character = full.state,
@@ -122,6 +125,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 days = days,
                 dayData = dayData,
                 derivedByDate = full.derived,
+                decayAnchor = anchor,
                 profile = profile,
                 achievements = full.achievements,
                 quests = Quests.generate(today, todayData, dayData, profile),

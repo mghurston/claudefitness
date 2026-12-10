@@ -51,8 +51,8 @@ fun CalendarScreen(
     onAddReps: (String, ExerciseKind, Int) -> Unit,
     onAddMiles: (String, Double) -> Unit,
     onResetDay: (String) -> Unit,
-    onRestoreDay: (String, WorkoutDayEntity?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    onRestoreDay: (String, WorkoutDayEntity?) -> Unit = { _, _ -> },
     onSetConsumed: (String, Int) -> Unit = { _, _ -> },
     onSetWeight: (String, Double) -> Unit = { _, _ -> },
     onSetWalkMinutes: (String, Int) -> Unit = { _, _ -> },
@@ -89,6 +89,8 @@ fun CalendarScreen(
         val carriedConsumed = sortedDays.lastOrNull { it.date <= dateStr && it.caloriesConsumed >= 0 }
             ?.caloriesConsumed ?: -1
         val ent = byDate[dateStr]
+        val anchor = state.decayAnchor
+        val skipped = ent == null && anchor != null && !date.isBefore(anchor) && date.isBefore(today)
         // The day as it was when the editor opened, so "Undo changes" can put it back.
         val snapshot = remember(dateStr) { ent }
         // Day's gross activity burn, computed with the carried-forward weight so the number
@@ -101,7 +103,11 @@ fun CalendarScreen(
             date = date,
             entity = ent,
             completion = state.derivedByDate[date]?.completion ?: 0.0,
-            xp = state.derivedByDate[date]?.xp ?: 0L,
+            // A past day with no record at all is charged a full day's burn target (the Hero
+            // "skipped days" total). Show that cost here instead of a misleading +0.
+            xp = if (skipped) -com.mhurston.ascendant.domain.Calories.dailyBurnTarget(state.profile).toLong()
+                else state.derivedByDate[date]?.xp ?: 0L,
+            skipped = skipped,
             caloriesBurned = caloriesBurned,
             carriedWeightKg = carriedWeightKg,
             weightLoggedToday = (ent?.weightKg ?: 0.0) > 0.0,
@@ -188,14 +194,14 @@ fun CalendarScreen(
             } else {
                 if (summary.weekCount == 1) {
                     // One finished week is both the lowest and the highest: show it once.
-                    StatsCard("Only finished week", summary.lowestWeek, perDay = true)
+                    StatsCard("Only finished week", summary.lowestWeek, weekly = true)
                 } else {
-                    StatsCard("Lowest week", summary.lowestWeek, perDay = true)
-                    StatsCard("Highest week", summary.highestWeek!!, perDay = true)
+                    StatsCard("Lowest week", summary.lowestWeek, weekly = true)
+                    StatsCard("Highest week", summary.highestWeek!!, weekly = true)
                 }
             }
             summary.month?.let { m ->
-                StatsCard("$monthName total", m, perDay = false)
+                StatsCard("$monthName total", m, weekly = false)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -207,19 +213,24 @@ fun CalendarScreen(
         SectionHeader("Recent")
         Spacer(Modifier.height(8.dp))
         if (last7 == null) Caption("Shows once a full day has been tracked.")
-        else StatsCard("Last 7 days", last7, perDay = true)
+        else StatsCard("Last 7 days", last7, weekly = true)
+        // Said once for every card above, not repeated inside each one.
+        Spacer(Modifier.height(8.dp))
+        Caption("Full-body day: ${com.mhurston.ascendant.domain.Guideline.STRENGTH_DAY_MIN_REPS}+ " +
+            "reps each of upper body, lower body and core.")
 
         Spacer(Modifier.height(24.dp))
     }
 }
 
-/** One row of the Log stats: cardio kcal and strength reps against goal, as a daily average
- *  ([perDay]) or a straight total. */
+/** One card of the Log stats. Every card uses the same scales: cardio kcal a day, doctor
+ *  minutes and full-body days a week, reps per lifting day. [weekly] is a one-week card
+ *  (whole-number days); a month shows its weekly rates as averages. */
 @Composable
 private fun StatsCard(
     title: String,
     s: com.mhurston.ascendant.domain.PeriodStats,
-    perDay: Boolean
+    weekly: Boolean
 ) {
     val range = if (s.start.month == s.end.month)
         "${s.start.monthShort()} ${s.start.dayOfMonth}-${s.end.dayOfMonth}"
@@ -235,26 +246,28 @@ private fun StatsCard(
                     fontWeight = FontWeight.Bold)
                 Caption("$range · ${com.mhurston.ascendant.domain.Progression.completionPct(s.avgCompletion)}% avg")
             }
-            val suffix = if (perDay) " a day" else ""
-            val cardio = if (perDay) s.avgCardioKcal else s.cardioKcal
-            val cardioGoal = if (perDay) s.avgCardioGoalKcal else s.cardioGoalKcal
-            val reps = if (perDay) s.avgStrengthReps else s.strengthReps.toDouble()
-            val repsGoal = if (perDay) s.avgStrengthGoalReps else s.strengthGoalReps.toDouble()
             // Cardio and strength each get their own block: the app's goal, then the doctor's
             // guideline (Kaiser / CDC: 150 moderate cardio minutes and 2 strength days a week),
             // so a strength number never sits under a cardio heading. Months show weekly averages.
-            val perWeek = if (perDay) "a week" else "a week avg"
+            val perWeek = if (weekly) "a week" else "a week avg"
             val mins = s.minutesPerWeek
             val sDays = s.strengthDaysPerWeek
             BlockHeader("Cardio")
-            GoalLine("App goal", cardio, cardioGoal, "kcal$suffix")
+            // Always a daily average, month included, so every card reads on the same scale.
+            GoalLine("App goal", s.avgCardioKcal, s.avgCardioGoalKcal, "kcal a day")
             GuidelineLine("Doctor", "${mins.roundToInt()} / 150 min $perWeek",
                 com.mhurston.ascendant.domain.Guideline.cardioStatus(mins))
             Spacer(Modifier.height(4.dp))
             BlockHeader("Strength")
-            GoalLine("App goal", reps, repsGoal, "reps$suffix")
-            GuidelineLine("Doctor",
-                "${if (perDay) sDays.roundToInt().toString() else "%.1f".format(Locale.US, sDays)} / 2 days $perWeek",
+            // Same order as Cardio: the app's goal first (reps per lifting day against the
+            // 500-rep session), then the doctor's (full-body days a week against 2). Rest days
+            // don't dilute the reps, so a week, a month and the last 7 days all use one scale.
+            if (s.liftingDays == 0) StatLine("Reps per lifting day", "no lifting",
+                MaterialTheme.colorScheme.onSurface)
+            else GoalLine("Reps per lifting day", s.avgRepsPerSession,
+                com.mhurston.ascendant.domain.LogStats.STRENGTH_GOAL_PER_DAY.toDouble(), "")
+            GuidelineLine("Full-body days",
+                "${if (weekly) sDays.roundToInt().toString() else "%.1f".format(Locale.US, sDays).removeSuffix(".0")} / 2 $perWeek",
                 com.mhurston.ascendant.domain.Guideline.strengthStatus(sDays))
         }
     }
@@ -270,7 +283,7 @@ private fun GoalLine(label: String, value: Double, goal: Double, unit: String) {
     val pct = if (goal <= 0.0) 0 else kotlin.math.floor(value / goal * 100).toInt()
     StatLine(
         label,
-        "${"%,d".format(Locale.US, value.roundToInt())} / ${"%,d".format(Locale.US, goal.roundToInt())} $unit · $pct%",
+        "${"%,d".format(Locale.US, value.roundToInt())} / ${"%,d".format(Locale.US, goal.roundToInt())}${if (unit.isEmpty()) "" else " $unit"} · $pct%",
         if (pct >= 100) XpGold else MaterialTheme.colorScheme.onSurface
     )
 }
@@ -418,6 +431,7 @@ private fun DayEditorDialog(
     entity: WorkoutDayEntity?,
     completion: Double,
     xp: Long,
+    skipped: Boolean = false,
     caloriesBurned: Int = 0,
     onAddReps: (ExerciseKind, Int) -> Unit,
     onAddMiles: (Double) -> Unit,
@@ -457,7 +471,7 @@ private fun DayEditorDialog(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset ${date}?") },
+            title = { Text("Reset ${dayLabel(date)}?") },
             text = { Text("Clears everything logged on this day back to zero. " +
                 "Steps synced from Health Connect are kept.") },
             confirmButton = {
@@ -507,36 +521,63 @@ private fun DayEditorDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text(date.toString(), fontWeight = FontWeight.Bold)
-                // XP can be negative (a calorie surplus docks it), so sign it explicitly
+                Text(dayLabel(date), fontWeight = FontWeight.Bold)
+                // XP can be negative (a short day or a skipped one), so sign it explicitly
                 // rather than always prefixing "+".
-                val xpLabel = if (xp < 0) "$xp" else "+$xp"
-                Caption("$pct% · $xpLabel XP")
+                val xpLabel = if (xp < 0) "−${(-xp).grouped()}" else "+${xp.grouped()}"
+                Caption("$pct% · $xpLabel XP" + if (skipped) " (skipped day)" else "")
             }
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                // Totals come off the scored day, so they include the customs pointed at each
-                // category (listed under "Pinned" below with a → arrow showing where they land).
-                // A category's customs split evenly across its two slots, which is why these
-                // headline numbers can exceed the reps typed into the rows beneath them.
+                // Same groups as the Train tab. Totals come off the scored day, so they include
+                // the customs pointed at each group; an Upper or Lower custom splits its reps
+                // evenly across that group's two goals, so a goal can read more than the
+                // built-in rows under it.
                 val specs = customExercises.associateBy { it.id }
                 val scored = e.toDayData(specs)
+                val customReps = WorkoutDayEntity.decodeCustomReps(e.customReps)
+                fun customsFor(goal: com.mhurston.ascendant.domain.ExerciseGoal) = customExercises
+                    .filter { it.goal == goal && (!it.archived || (customReps[it.id] ?: 0) > 0) }
+
+                GroupHeader("Upper Body", "${scored.pushups + scored.curls} / 200")
+                Caption("Push-ups ${scored.pushups} / 100 · any of these count")
                 val pushBreak = e.pushBreakdown()
-                Caption("Push-ups — ${scored.pushups} / 100  (any of these count)")
                 com.mhurston.ascendant.domain.PushExercise.entries.forEach { v ->
                     EditRow(v.label, pushBreak[v.id] ?: 0) { onAddPushVariant(v.id, it) }
                 }
-                Spacer(Modifier.height(8.dp))
+                Caption("Curls ${scored.curls} / 100")
+                EditRow("Curls", e.curls) { onAddReps(ExerciseKind.CURLS, it) }
+                val upperCustoms = customsFor(com.mhurston.ascendant.domain.ExerciseGoal.UPPER)
+                if (upperCustoms.isNotEmpty()) {
+                    Caption("Your exercises (reps split between push-ups and curls)")
+                    upperCustoms.forEach { ex ->
+                        EditRow("${ex.name} 📌", customReps[ex.id] ?: 0) { onAddCustomReps(ex.id, it) }
+                    }
+                }
+
+                GroupHeader("Core", "${scored.legLifts} / 100")
+                Caption("Any of these count")
                 val coreBreak = e.coreBreakdown()
-                Caption("Core — ${scored.legLifts} / 100  (any of these count)")
                 com.mhurston.ascendant.domain.CoreExercise.entries.forEach { v ->
                     EditRow(v.label, coreBreak[v.id] ?: 0) { onAddCoreVariant(v.id, it) }
                 }
-                Spacer(Modifier.height(4.dp))
+                customsFor(com.mhurston.ascendant.domain.ExerciseGoal.CORE).forEach { ex ->
+                    EditRow("${ex.name} 📌", customReps[ex.id] ?: 0) { onAddCustomReps(ex.id, it) }
+                }
+
+                GroupHeader("Lower Body", "${scored.squats + scored.calfRaises} / 200")
                 EditRow("Squats", e.squats) { onAddReps(ExerciseKind.SQUATS, it) }
                 EditRow("Calf Raises", e.calfRaises) { onAddReps(ExerciseKind.CALF_RAISES, it) }
-                EditRow("Curls", e.curls) { onAddReps(ExerciseKind.CURLS, it) }
+                val lowerCustoms = customsFor(com.mhurston.ascendant.domain.ExerciseGoal.LOWER)
+                if (lowerCustoms.isNotEmpty()) {
+                    Caption("Your exercises (reps split between squats and calf raises)")
+                    lowerCustoms.forEach { ex ->
+                        EditRow("${ex.name} 📌", customReps[ex.id] ?: 0) { onAddCustomReps(ex.id, it) }
+                    }
+                }
+
+                GroupHeader("Cardio", "")
                 // Walking: tracked steps from Health Connect are read-only history; the
                 // treadmill/manual miles below are the hand-editable part. Combined total
                 // matches the dashboard's walking card.
@@ -545,9 +586,11 @@ private fun DayEditorDialog(
                 }
                 MilesEditRow(e.miles, onAdd = onAddMiles)
                 if (e.miles > 0.0 || e.walkMinutes > 0) {
-                    EditRow("Time for those miles (min, optional)", e.walkMinutes) { delta ->
-                        onSetWalkMinutes((e.walkMinutes + delta).coerceAtLeast(0))
-                    }
+                    SetValueRow(
+                        "Time for those miles (min, optional)",
+                        if (e.walkMinutes > 0) e.walkMinutes.toString() else "",
+                        inherited = false, decimal = false
+                    ) { entered -> onSetWalkMinutes(entered.toIntOrNull() ?: 0) }
                 }
                 if (e.passiveSteps > 0) {
                     ReadOnlyRow("Total walking", "${"%.1f".format(Locale.US, scored.walkMiles)} mi")
@@ -561,7 +604,7 @@ private fun DayEditorDialog(
                     .forEach { ex ->
                         val amount = cardioAmounts[ex.id] ?: 0.0
                         if (ex.cardioMode == com.mhurston.ascendant.domain.CardioMode.MINUTES) {
-                            EditRow("${ex.name} 📌 (min)", amount.roundToInt()) { delta ->
+                            EditRow("${ex.name} 📌", amount.roundToInt(), step = 15, unit = " min") { delta ->
                                 onAddCustomMinutes(ex.id, delta)
                             }
                         } else {
@@ -572,7 +615,7 @@ private fun DayEditorDialog(
                     }
                 val cardioMin = WorkoutDayEntity.decodeCustomReps(e.cardioMinutes)
                 com.mhurston.ascendant.domain.CardioActivity.entries.forEach { act ->
-                    EditRow("${act.label} (min)", cardioMin[act.id] ?: 0) { onAddCardioMinutes(act.id, it) }
+                    EditRow(act.label, cardioMin[act.id] ?: 0, step = 15, unit = " min") { onAddCardioMinutes(act.id, it) }
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -582,10 +625,10 @@ private fun DayEditorDialog(
                 Caption("Energy")
                 // Calories burned by activity this day (gross) — read-only, computed from the
                 // logged work + tracked steps, so history shows the full picture.
-                ReadOnlyRow("Calories burned", "$caloriesBurned kcal")
+                ReadOnlyRow("Calories burned", "${caloriesBurned.grouped()} kcal")
                 // Doctor-guideline minutes for this day (vigorous counted double); the brisk
                 // part comes from Health Connect minutes at 100+ steps a minute.
-                ReadOnlyRow("Guideline minutes", "$guidelineMinutes min")
+                ReadOnlyRow("Doctor minutes", "$guidelineMinutes min")
                 if (e.briskStepMinutes > 0) {
                     Caption("includes ${e.briskStepMinutes} brisk walking min from steps")
                 }
@@ -644,23 +687,19 @@ private fun DayEditorDialog(
                 // Pinned recurring custom exercises — rep-based, available every day.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Caption("Pinned 📌")
+                    Caption("Extra work (no goal) 📌")
                     AddLink("Exercise") { showAddCustom = true }
                 }
-                val customReps = WorkoutDayEntity.decodeCustomReps(e.customReps)
-                // Active exercises are always editable here; archived ones appear only on
-                // days they were actually logged, so old entries stay visible after removal.
+                // Customs that fill a goal are edited in that goal's group above. Here: the
+                // extra-only ones, plus reps left on an exercise since re-pointed at Cardio (they
+                // still burn calories). Archived ones appear only on days they were logged.
                 customExercises
                     .filter { !it.archived || (customReps[it.id] ?: 0) > 0 }
-                    // Cardio ones are edited in miles up in the walking block; showing a rep row
-                    // for them here would offer a number that no longer counts for anything.
-                    .filter { it.goal != com.mhurston.ascendant.domain.ExerciseGoal.CARDIO ||
-                        (customReps[it.id] ?: 0) > 0 }
+                    .filter { it.goal == com.mhurston.ascendant.domain.ExerciseGoal.NONE ||
+                        (it.goal == com.mhurston.ascendant.domain.ExerciseGoal.CARDIO &&
+                            (customReps[it.id] ?: 0) > 0) }
                     .forEach { ex ->
-                        val label =
-                            if (ex.goal == com.mhurston.ascendant.domain.ExerciseGoal.NONE) ex.name
-                            else "${ex.name} → ${ex.goal.label}"
-                        EditRow(label, customReps[ex.id] ?: 0) { onAddCustomReps(ex.id, it) }
+                        EditRow(ex.name, customReps[ex.id] ?: 0) { onAddCustomReps(ex.id, it) }
                     }
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
@@ -722,21 +761,41 @@ private fun AddCustomExerciseDialog(
     )
 }
 
+/** A group heading in the day editor, matching the Train tab's sections. */
 @Composable
-private fun EditRow(name: String, value: Int, onAdd: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun GroupHeader(title: String, total: String) {
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
-        // Flexible so long names (e.g. "Standing Dumbbell Chest Fly") wrap instead of
-        // pushing the rep buttons off-screen.
-        Column(Modifier.weight(1f)) {
-            BodyText(name)
-            Caption("$value", color = AuraCyan)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = AuraCyan,
+            fontWeight = FontWeight.Bold)
+        if (total.isNotEmpty()) Text(total, style = MaterialTheme.typography.labelMedium,
+            color = TextDim, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** One loggable row with the Train tab's controls: +step, −step, and a typed amount with Add. */
+@Composable
+private fun EditRow(name: String, value: Int, step: Int = 10, unit: String = "", onAdd: (Int) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            // Flexible so long names (e.g. "Standing Dumbbell Chest Fly") wrap.
+            BodyText(name, modifier = Modifier.weight(1f))
+            Text("$value$unit", style = MaterialTheme.typography.labelMedium, color = AuraCyan,
+                fontWeight = FontWeight.Bold)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            SmallBtn("−10") { onAdd(-10) }
-            SmallBtn("+10") { onAdd(10) }
-            SmallBtn("+25") { onAdd(25) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            SmallBtn("+$step") { onAdd(step) }
+            SmallBtn("−$step") { onAdd(-step) }
+            NumberField(text, { text = it }, if (unit.isBlank()) "Reps" else "Min",
+                modifier = Modifier.weight(1f))
+            SmallBtn("Add") {
+                text.toIntOrNull()?.let { if (it != 0) onAdd(it) }
+                text = ""
+            }
         }
     }
 }
@@ -814,17 +873,23 @@ private fun ReadOnlyRow(label: String, value: String) {
 
 @Composable
 private fun MilesEditRow(miles: Double, label: String = "Treadmill / manual", onAdd: (Double) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            BodyText(label)
-            Caption("${"%.1f".format(Locale.US, miles)} mi", color = AuraCyan)
+    var text by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            BodyText(label, modifier = Modifier.weight(1f))
+            Text("${"%.1f".format(Locale.US, miles)} mi", style = MaterialTheme.typography.labelMedium,
+                color = AuraCyan, fontWeight = FontWeight.Bold)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            SmallBtn("−0.5") { onAdd(-0.5) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             SmallBtn("+0.5") { onAdd(0.5) }
-            SmallBtn("+1") { onAdd(1.0) }
+            SmallBtn("−0.5") { onAdd(-0.5) }
+            NumberField(text, { text = it }, "Miles", decimal = true, modifier = Modifier.weight(1f))
+            SmallBtn("Add") {
+                text.toDoubleOrNull()?.let { if (it != 0.0) onAdd(it) }
+                text = ""
+            }
         }
     }
 }

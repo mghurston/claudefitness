@@ -71,7 +71,7 @@ object Reminders {
         ensureChannel(context)
         val msg = when (LocalDate.now().dayOfWeek) {
             DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY ->
-                "Boss day — these are where streaks die. 20 reps keeps it alive."
+                "Boss day: these are where streaks die. 20 reps keeps it alive."
             else -> "Don't break the chain. Log today's training to keep your streak."
         }
         // Tapping the notification must open the app — without a contentIntent it does nothing.

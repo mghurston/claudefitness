@@ -4,6 +4,32 @@ Living status doc (created 2026-06-14). Tracks what's verified, what still needs
 
 ---
 
+## ✅ Current status (2026-12-09, v0.6.13 on the emulator, not yet committed)
+
+- **v0.6.13 checked on the emulator**: Quick-Log and Restore confirm and Cancel changes nothing;
+  Reset then Undo restored 10 push-ups; the goal picker's Cancel put Core back after picking
+  Lower Body; Dec 8 reads "−735 XP (skipped day)"; the day editor shows Train's groups and
+  totals (Dec 5: Upper Body 250 / 200, Push-ups 105 / 100, Curls 145 / 100); Energy opens on
+  the maintenance card; numbers show separators; no `FATAL EXCEPTION` in logcat.
+- **Full QA, v0.6.13** (2026-12-09): every tab swept with all groups and categories expanded;
+  export then restore of the same JSON backup left all 190 days and the settings file
+  byte-identical; Reset then Undo works for reps, miles and minutes; metric toggle round trip;
+  lint 0 errors; 116 unit tests, 0 failures (new: logged-day trophies skip today's empty
+  placeholder, fails without the fix).
+
+- **Unit suite: 116 tests, 0 failures, 0 skipped** (`testDebugUnitTest --rerun-tasks`, counted
+  from the JUnit XML). A test here is a JVM test of the scoring code, no device.
+- **v0.6.8 to v0.6.12 shipped since the last entry**: food scored against maintenance (v0.6.8),
+  Log tab stats and the doctor guideline (v0.6.9), the Log stats fixes, Last 7 days section and
+  streak fixes (v0.6.10), full-body strength days (v0.6.11), matching strength/cardio layout,
+  month cardio as a daily average, and no hidden achievements (v0.6.12). Details in
+  `CHANGELOG.md`; rules in `Scoring Model.md` §8.
+- **Log stats checked by hand on the emulator** against a computed week, month and last 7 days
+  (for example December 1.8 / 2 full-body days, under; 167 / 500 reps per lifting day), and on
+  the real 190-day log: XP 27943, level 14, 49 / 82 achievements, the same before and after
+  v0.6.12 (display-only change).
+- **No Compose UI tests exist.** Screen layout is checked on the emulator only.
+
 ## ✅ Verified on emulator (Android 14 / API 34)
 
 - Build green, **10 unit tests pass**, lint clean.
@@ -152,11 +178,10 @@ These are expected to work but were never run end-to-end on real hardware:
 
 - [ ] Installs and launches on the phone (Android **8.0+** required).
 - [ ] **Reminders** — enable on the Energy tab; confirm a notification actually fires at the scheduled time (it's day-aware). Needs notification permission granted.
-- [ ] **Form videos** — tap "▶ form" on an exercise → opens YouTube in the in-app tab; favorite a video; add your own URL.
+- [ ] **Form videos** — tap "▶ Videos" on an exercise → opens YouTube in the in-app tab; favorite a video; add your own URL.
 - [ ] **Export** — CSV and JSON export via the file picker (Hero tab) actually save a file; then **restore** from a JSON backup.
-- [ ] **Energy/calories** — set height/weight, switch units (imperial⇄metric), check burned-vs-consumed and weight-goal progress.
+- [ ] **Energy/calories** — set height/weight, switch units (imperial⇄metric), check the maintenance card (under / over maintenance) and weight-goal progress.
 - [ ] Custom exercise add / log / remove; calorie XP displays.
-- [ ] Notes persist and reappear after reopening (mood was removed in v0.2.2).
 - [ ] Overall UI fits your phone's screen size / aspect (emulator was 1080×2400).
 
 ## ☐ Open / not yet built (optional polish, not blocking)
