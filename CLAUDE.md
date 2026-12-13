@@ -65,6 +65,12 @@ so test data doesn't inflate XP/level. (Use the Bash tool, not PowerShell — `/
   about his Windows desktop; `adb screencap` of the emulator is required in this project.
   And the global "kill your own strays" cleanup rule does not apply to the emulator: it
   is his viewport into the app, so it stays up. Temp `shot*.png` files still get deleted.
+- **Every QA pass looks at screenshots at large text, not only the text dump.** The UI text dump
+  reads a value as correct however it is drawn, which is how "1,875 kcal" stacking one letter per
+  line on his phone got past v0.6.13 QA. Sweep every tab (groups expanded, plus one day in the
+  Log day editor) at 1.3x text, then check the changed screens at 1.5x, then set it back:
+  `adb shell settings put system font_scale 1.3` (then `1.5`, then `1.0`). Look for numbers
+  broken across lines, text spilling out of rings or buttons, and labels overlapping values.
 - Build green check: `BUILD SUCCESSFUL`. APK at `app\build\outputs\apk\debug\app-debug.apk`.
 
 ## Judging feedback, reviews and QA findings

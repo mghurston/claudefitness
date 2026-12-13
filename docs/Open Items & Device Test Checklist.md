@@ -4,7 +4,20 @@ Living status doc (created 2026-06-14). Tracks what's verified, what still needs
 
 ---
 
-## ✅ Current status (2026-12-09, v0.6.13 on the emulator, not yet committed)
+## ✅ Current status (2026-12-13, v0.6.15 on the emulator)
+
+- **v0.6.15, less text** (2026-12-13): Energy, Train, Log and Hero screenshotted at 1.0x and
+  1.3x; the Energy, Train (skipped days, Today's Training) and Log stats ⓘ dialogs opened and
+  read. Energy Food XP +6 matches Hero's Goals ring (+6 XP) with no activity logged.
+
+- **v0.6.14, large-text layout** (2026-12-13): at 1.3x text the old Energy card stacked "1,875 kcal"
+  one character per line (his phone screenshot, reproduced on the emulator with the old code). Fixed
+  there, in Hero's Records rows and in the day editor's read-only rows (label wraps, number stays on
+  one line), and the Hero rings keep their text inside the circle. All five tabs, Train's Cardio
+  group and one day in the day editor screenshotted at 1.3x; the Energy card also at 1.5x.
+  Large-text screenshots are now a standing QA step (root `CLAUDE.md`, Verification rules).
+
+## v0.6.13 status (2026-12-09)
 
 - **v0.6.13 checked on the emulator**: Quick-Log and Restore confirm and Cancel changes nothing;
   Reset then Undo restored 10 push-ups; the goal picker's Cancel put Core back after picking

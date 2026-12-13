@@ -10,6 +10,29 @@ it was before. That is the whole point of keeping it.
 
 ---
 
+## v0.6.16 - 2026-12-13
+**Choices look like buttons.** Energy's US / Metric and Male / Female, and Hero's Portrait 1-4,
+are now pills side by side: the selected one filled purple, the others outlined. Unselected
+choices used to be filled with the background color, so they read as plain text.
+
+## v0.6.15 - 2026-12-13
+**Less text on every screen.** Explanations moved behind ⓘ dialogs; screens show results only.
+Energy's card is now Maintenance, Intake, Under by, Food XP (was Calories consumed, a resting-burn
+sub-row, Under maintenance, Activity burned today and a four-line paragraph). The subtitle, the
+resting burn and the scoring rules are in the title's ⓘ. Train's skipped-days warning is one
+line ("5 skipped days: −3,675 XP", was six); the "Today's Training" paragraph and the quests
+caption moved to an ⓘ or were cut; empty Extra Work reads "Nothing logged". Log's full-body
+caption and the weekly-rows note moved to the stats heading's ⓘ. Hero drops the About and
+Backup paragraphs; buttons read Export spreadsheet, Export full backup, Restore backup; "Lifetime
+cardio (walk-equivalent)" is "Lifetime cardio". Sync and reminder captions are one short line.
+No numbers or scoring changed.
+
+## v0.6.14 - 2026-12-13
+**Readable at large text sizes.** With the phone's font size turned up, Energy's "resting burn"
+row printed its number one character per line. Labels now wrap and numbers stay on one line on
+the Energy card, Hero's Records and the day editor. Hero's two rings keep "/ 735 kcal" inside the
+circle (it spilled past the edge). No numbers changed.
+
 ## v0.6.13 - 2026-12-09
 **One-tap actions ask first or can be undone.** Quick-Log Full Day and Restore from JSON backup
 now confirm first (Restore says that days in the backup replace the same days on the phone).

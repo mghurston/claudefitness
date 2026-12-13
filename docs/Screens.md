@@ -24,18 +24,19 @@ title screen, then Hero.
    Discipline, Consistency, on one shared scale.
 6. **Records**: current and longest strength streak, activity streak, days trained (days with
    any activity), lifetime strength reps (all five lifts), lifetime miles walked, lifetime
-   cardio as walk-equivalent miles.
-7. **About**, then **Backup & Export**: Export CSV, Export JSON backup, Restore from JSON
-   backup. Restore asks first, then merges: the backup's days replace the same days, and
+   cardio (walk-equivalent miles).
+7. **About** (the two links), then **Backup & Export**: Export spreadsheet (CSV), Export full
+   backup (JSON), Restore backup. Restore asks first, then merges: the backup's days replace the same days, and
    nothing else on the phone is deleted.
 
 ## Train ("Training", title under it)
 
-1. Rank badge, level progress bar, then the **XP-loss warning** (always shown): what a skipped
-   day costs and how many skipped days are counting now.
+1. Rank badge, level progress bar, then the **XP-loss warning** (always shown): "Skipped days
+   cost XP" and one line, "5 skipped days: −3,675 XP" (or "You're current"). Its ⓘ explains
+   the cost of a skipped or partial day.
 2. Streak chips: Strength, Activity, Perfect.
 3. **Daily Quests** and **Weekly Quests** (collapsible). Badges only, no XP.
-4. **Today's Training**, four collapsible sections, collapsed by default, each with its total:
+4. **Today's Training** (ⓘ: how a day is scored), four collapsible sections, collapsed by default, each with its total:
    - **Upper Body** (x / 200): **Push-ups** (x / 100; Pushups and its variants all count) and
      **Curls** (x / 100), then your customs counting toward Upper Body.
    - **Core** (x / 100): Leg Lifts and variants, then customs counting toward Core.
@@ -66,12 +67,13 @@ requirement and a full-width progress bar; earned ones show "✓ EARNED". Nothin
    - **Strength**: Reps per lifting day (vs 500), then Full-body days (vs 2 a week).
    - Doctor rows read under / meeting / over (strength has no "over").
 3. **Recent**: Last 7 days (the 7 finished days before today), same card.
-4. One caption: "Full-body day: 30+ reps each of upper body, lower body and core."
+4. The stats heading's ⓘ explains App goal, Doctor, a full-body day (30+ reps each of upper
+   body, lower body and core) and Sun-Sat weeks. No captions under the cards.
 5. **Day editor** (tap a day): date ("Fri, Dec 5"), completion and XP (a past day with no
    record shows its cost, "−735 XP (skipped day)"); then Train's groups with their totals:
    Upper Body (Push-ups and Curls), Core, Lower Body, Cardio, each with its custom exercises,
    using Train's controls (+10, −10, typed amount, Add; minutes in 15s); Energy (calories
-   burned, doctor minutes, weigh-in, calories eaten); one-offs for that day; extra-only
+   burned, doctor minutes, weigh-in, intake); one-offs for that day; extra-only
    customs; **Reset this day** (asks first), **Undo changes**, **Done**. Every tap saves as you
    go.
 
@@ -79,10 +81,11 @@ Today is left out of the stats until it is over; the calendar tile shows today l
 
 ## Energy ("Energy Balance")
 
-1. **Maintenance card**: maintenance (resting burn plus 7%), calories consumed, under / over /
-   at maintenance as a plain amount (the day's food XP), activity burned today.
-2. **Profile form**: Imperial / Metric toggle, sex, age, height, weight, goal weight, calories
-   consumed today (0 = fasted; carries forward from the last entry), Save.
+1. **Maintenance card**: Maintenance, Intake, Under by / Over by / At maintenance, Food XP.
+   The title's ⓘ explains maintenance (resting burn shown there, plus 7%), food XP, and 0 =
+   fasted. Activity burn is not on this card (it's Hero's burn ring).
+2. **Profile form**: Imperial / Metric toggle, sex, age, height, weight, goal weight, Intake
+   today (kcal; 0 = fasted; carries forward from the last entry), Save.
 3. **Weight Goal**: start, now, goal, progress, "Set current weight as new start".
 4. **Sync steps & activity** (Health Connect toggle).
 5. **Daily reminder** toggle: fires at UTC midnight, shown as local time.

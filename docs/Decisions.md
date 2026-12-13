@@ -80,6 +80,7 @@ Shipped behavior per screen is in `Screens.md`; the math is in `Scoring Model.md
 | Light activity earns XP but adds no guideline minutes | 2026-12-06 | He confirmed this. |
 | A strength day needs 30+ reps each of upper body, lower body and core | 2026-12-09 | "10 reps of something isn't actually strength training." |
 | Every card answers "what I did and why it matters" at a glance: same order everywhere (app goal, then doctor), the same units on every card, one explanatory caption, not repeated | 2026-12-09 | "if I can't answer that with a quick glance then it's wrong." "too much text." |
+| Less text: screens show results, not rules. Labels 1 to 3 words with no parentheses; no paragraphs on a screen (explanations go behind an ⓘ dialog); no subtitle that repeats the title; at most one short caption per card. Food intake is called "Intake" | 2026-12-13 (v0.6.15) | "way too much going on here and this seems to be a recurring problem." "Eaten is not a good choice." |
 | Calorie surplus / deficit line removed | 2026-12-07 | "seems useless right now." |
 | Today is left out of the stats until it is over | 2026-12-07 | |
 

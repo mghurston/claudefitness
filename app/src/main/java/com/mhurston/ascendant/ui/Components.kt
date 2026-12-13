@@ -24,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -179,9 +182,15 @@ fun CompletionRing(
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(centerLabel, style = MaterialTheme.typography.headlineMedium, color = centerColor)
-            Caption(centerSub)
+        // The ring is a fixed size, so its text ignores the phone's font-size setting:
+        // at larger text "/ 735 kcal" spilled past the circle.
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 1f)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(centerLabel, style = MaterialTheme.typography.headlineMedium, color = centerColor,
+                    maxLines = 1, softWrap = false)
+                Caption(centerSub)
+            }
         }
     }
 }
@@ -217,3 +226,35 @@ fun RankBadge(rank: Rank, level: Int) {
  *  land proportionally below it. Every bar in the group must use this SAME max — give each
  *  stat its own and a 12 can draw shorter than an 8. Stacked bars get compared; scale them alike. */
 fun statBarMax(vararg values: Int): Int = values.max()
+
+/** A section heading with a tappable ⓘ. Explanations live in the dialog it opens, not as
+ *  captions on the screen: screens show results, the ⓘ explains the rules (2026-12-13). */
+@Composable
+fun InfoHeader(title: String, infoTitle: String = title, info: List<String>, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Row(modifier.clickable { open = true }, verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(title)
+        Spacer(Modifier.size(6.dp))
+        Text("ⓘ", style = MaterialTheme.typography.titleLarge, color = ManaPurple)
+    }
+    if (open) InfoDialog(infoTitle, info) { open = false }
+}
+
+/** Short explanation dialog: one plain sentence per line. */
+@Composable
+fun InfoDialog(title: String, lines: List<String>, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                lines.forEach { BodyText(it) }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text("Got it", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}

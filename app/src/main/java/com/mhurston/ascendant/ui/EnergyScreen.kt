@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -112,8 +113,22 @@ fun EnergyScreen(
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
-        ScreenTitle("Energy Balance")
-        ScreenSubtitle("Uses today's logged activity")
+        // Results only on the screen; how they're worked out is behind the ⓘ.
+        var showInfo by remember { mutableStateOf(false) }
+        if (showInfo) InfoDialog("How this works", listOf(
+            "Maintenance is what your body burns in a day before exercise, estimated from your " +
+                "age, sex, height and weight.",
+            "Resting burn is ${est.bmr.grouped()} kcal. Maintenance adds 7% for everyday movement.",
+            "Eat under maintenance to earn XP, over it to lose XP. 1 kcal = 1 XP.",
+            "Workouts and steps earn their own XP on top of this.",
+            "Enter 0 for a fasted day. Leave it blank if you didn't track."
+        )) { showInfo = false }
+        Row(verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable { showInfo = true }) {
+            ScreenTitle("Energy Balance")
+            Spacer(Modifier.width(8.dp))
+            Text("ⓘ", style = MaterialTheme.typography.titleLarge, color = ManaPurple)
+        }
         Spacer(Modifier.height(12.dp))
         // Results first: what today's food and activity come to. The profile form below
         // feeds these numbers and rarely changes.
@@ -123,38 +138,36 @@ fun EnergyScreen(
         ) {
             Column(Modifier.padding(20.dp)) {
                 Stat("Maintenance", "${est.maintenance.grouped()} kcal", XpGold)
-                Stat("  • resting burn (maintenance adds 7%)", "${est.bmr.grouped()} kcal", TextDim)
                 Spacer(Modifier.height(8.dp))
-                Stat("Calories consumed", "${est.consumed.grouped()} kcal", AuraCyan)
+                Stat("Intake", "${est.consumed.grouped()} kcal", AuraCyan)
                 Spacer(Modifier.height(8.dp))
                 // The same number the day's diet XP uses, so the screen and the XP agree.
                 // Shown as a plain amount ("6 kcal under"), never a negative under "Under".
                 val over = est.net > 0
                 Stat(
-                    when { over -> "Over maintenance"; est.net < 0 -> "Under maintenance"; else -> "At maintenance" },
+                    when { over -> "Over by"; est.net < 0 -> "Under by"; else -> "At maintenance" },
                     "${kotlin.math.abs(est.net).grouped()} kcal",
                     if (over) DangerRed else AuraCyan
                 )
                 Spacer(Modifier.height(8.dp))
-                Stat("Activity burned today", "${est.activityBurn.grouped()} kcal", TextDim)
+                // Food XP is maintenance minus intake (Calories.dietXp); nothing entered = 0.
+                val foodXp = if (consumed.isBlank()) 0 else -est.net
+                Stat("Food XP", (if (foodXp > 0) "+" else if (foodXp < 0) "−" else "") +
+                    "${kotlin.math.abs(foodXp).grouped()} XP", if (foodXp < 0) DangerRed else XpGold)
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Caption("Estimates only, from your age, sex, height and weight. Food is scored against maintenance: " +
-                "eat under it to gain XP, over it to lose XP. Activity earns its own XP and " +
-                "is not part of the food comparison.")
         Spacer(Modifier.height(20.dp))
 
         // Units toggle
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Toggle("US (lb/ft)", imperial) { onSetUnit(UnitSystem.IMPERIAL) }
-            Toggle("Metric (kg/cm)", !imperial) { onSetUnit(UnitSystem.METRIC) }
+            Toggle("US (lb/ft)", imperial, Modifier.weight(1f)) { onSetUnit(UnitSystem.IMPERIAL) }
+            Toggle("Metric (kg/cm)", !imperial, Modifier.weight(1f)) { onSetUnit(UnitSystem.METRIC) }
         }
         Spacer(Modifier.height(12.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Toggle("Male", sex == Sex.MALE) { sex = Sex.MALE }
-            Toggle("Female", sex == Sex.FEMALE) { sex = Sex.FEMALE }
+            Toggle("Male", sex == Sex.MALE, Modifier.weight(1f)) { sex = Sex.MALE }
+            Toggle("Female", sex == Sex.FEMALE, Modifier.weight(1f)) { sex = Sex.FEMALE }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -171,7 +184,7 @@ fun EnergyScreen(
             NumField("Weight (kg)", weightStr) { weightStr = it }
             NumField("Goal weight (kg)", goalStr) { goalStr = it }
         }
-        NumField("Calories consumed today (0 = fasted)", consumed) { consumed = it }
+        NumField("Intake today (kcal)", consumed) { consumed = it }
 
         Spacer(Modifier.height(12.dp))
         Button(
@@ -235,12 +248,8 @@ private fun HealthConnectCard(
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionHeader("Sync steps & activity")
-                    Caption(if (available)
-                            "Reads steps & active calories your phone (and any watch) already " +
-                                "track via Health Connect, and earns full XP. No manual logging."
-                        else
-                            "Health Connect isn't available on this device, so passive tracking " +
-                                "is off. Logged workouts still work normally.")
+                    Caption(if (available) "Steps and active calories from your phone or watch"
+                        else "Not available on this phone")
                 }
                 Switch(
                     enabled = available,
@@ -308,8 +317,7 @@ private fun ReminderCard(enabled: Boolean, onSet: (Boolean) -> Unit) {
                         .atStartOfDay(java.time.ZoneOffset.UTC)
                         .withZoneSameInstant(java.time.ZoneId.systemDefault())
                         .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US))
-                    Caption("Fires daily at $localTime, stronger on " +
-                        "Wed/Fri/Sat. Local only, no internet.")
+                    Caption("Daily at $localTime")
                 }
                 Switch(
                     checked = enabled,
@@ -355,8 +363,8 @@ private fun WeightGoalCard(p: Profile, imperial: Boolean, onResetGoalStart: (Dou
             Spacer(Modifier.height(10.dp))
             val msg = when {
                 p.goalReached -> "🎉 Goal reached! Set a new one."
-                losing -> "${disp(toGoKg)} $unit to lose to hit your goal."
-                else -> "${disp(toGoKg)} $unit to gain to hit your goal."
+                losing -> "${disp(toGoKg)} $unit to lose"
+                else -> "${disp(toGoKg)} $unit to gain"
             }
             Text(msg, style = MaterialTheme.typography.bodyLarge,
                 color = if (p.goalReached) XpGold else MaterialTheme.colorScheme.onSurface)
@@ -369,14 +377,20 @@ private fun WeightGoalCard(p: Profile, imperial: Boolean, onResetGoalStart: (Dou
 }
 
 @Composable
-private fun Toggle(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun Toggle(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // Both choices are visible pills: the selected one filled, the other outlined (same outline
+    // as the goal picker). An unselected pill used to be filled with the background color, so it
+    // read as plain text, not a button.
     Button(
         onClick = onClick,
+        modifier = modifier,
+        border = if (selected) null else androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) ManaPurple else MaterialTheme.colorScheme.surface,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextDim
+            containerColor = if (selected) ManaPurple else Color.Transparent,
+            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )
-    ) { Text(label) }
+    ) { Text(label, maxLines = 1) }
 }
 
 @Composable
@@ -398,7 +412,9 @@ private fun Stat(label: String, value: String, color: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BodyText(label)
-        Text(value, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+        // The label takes what's left and wraps; the number never breaks across lines.
+        BodyText(label, Modifier.weight(1f).padding(end = 12.dp))
+        Text(value, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1, softWrap = false)
     }
 }

@@ -205,10 +205,12 @@ fun DashboardScreen(
         QuestSection(state)
 
         Spacer(Modifier.height(20.dp))
-        SectionHeader("Today's Training")
-        Caption("100 reps is the goal for each lift, worth 15% of the day each; cardio is " +
-            "scored in calories and is worth 25%, because filling it costs far more. Every " +
-            "rep and mile burns calories, and calories are XP. Tap a group to log it.")
+        InfoHeader("Today's Training", "How a day is scored", listOf(
+            "Each lift's goal is 100 reps and is worth 15% of the day.",
+            "Cardio is scored in calories and is worth 25%.",
+            "Every rep and mile burns calories, and 1 kcal = 1 XP.",
+            "Tap a group to log it."
+        ))
         Spacer(Modifier.height(4.dp))
 
         // A pinned custom is assigned to a whole category, not to one exercise slot, so its reps
@@ -395,8 +397,6 @@ private fun QuestSection(state: UiState) {
         summary = if (allDailyClear) "ALL CLEAR ✓" else "$dailyDone / ${daily.size}",
         defaultExpanded = false
     ) {
-        Caption("Goals layered on today's training. XP comes from calories. These are badges.")
-        Spacer(Modifier.height(6.dp))
         daily.forEach { QuestRow(it) }
     }
     CollapsibleSection(
@@ -438,18 +438,23 @@ private fun DecayBanner(idleDays: Int, penalty: Long, perDay: Long) {
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = DangerRed.copy(alpha = 0.14f))
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Text("⚠ You lose XP every day you don't train", color = DangerRed,
-                fontWeight = FontWeight.Bold)
+        // Headline plus one result line; the rules are behind the ⓘ.
+        var showInfo by remember { mutableStateOf(false) }
+        if (showInfo) InfoDialog("Skipped days", listOf(
+            "A skipped day costs a full day's work: −${perDay.grouped()} XP, the 5-mile cardio " +
+                "goal plus 500 reps.",
+            "A partial day costs whatever's left of it.",
+            "Today isn't counted until midnight. Log anything to stop the loss."
+        )) { showInfo = false }
+        Column(Modifier.fillMaxWidth().clickable { showInfo = true }.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⚠ Skipped days cost XP", color = DangerRed, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                Text("ⓘ", style = MaterialTheme.typography.titleLarge, color = ManaPurple)
+            }
             Caption(
-                "A skipped day costs a full day's work (−${perDay.grouped()} XP, the 5-mile cardio " +
-                    "goal plus 500 reps); a partial day costs whatever's left of it. " +
-                    if (penalty > 0)
-                        "${countOf(idleDays, "skipped day")} → −${penalty.grouped()} XP, gone for good. Today isn't " +
-                            "counted until midnight. Log anything to stop the loss."
-                    else
-                        "You're current: nothing is being lost right now. Today isn't counted " +
-                            "until midnight. Log anything to keep it that way."
+                if (penalty > 0) "${countOf(idleDays, "skipped day")}: −${penalty.grouped()} XP"
+                else "You're current"
             )
         }
     }
@@ -988,8 +993,6 @@ private fun ExtrasSection(
         summary = countOf(oneOffs.size + customExercises.size, "item"),
         action = { AddLink("One-off") { showOneOff = true } }
     ) {
-    Caption("One-offs (a run, a class) are logged to today only. Pin one to make it a daily option.")
-    Spacer(Modifier.height(8.dp))
 
     // Today's one-off activities — each lives only on this day.
     oneOffs.forEachIndexed { i, o ->
@@ -1048,7 +1051,7 @@ private fun ExtrasSection(
     }
 
     if (oneOffs.isEmpty() && customExercises.isEmpty()) {
-        BodyText("Nothing extra yet. Tap ＋ One-off to log something like a marathon or a yoga class.", color = TextDim)
+        BodyText("Nothing logged", color = TextDim)
     }
     }
 }

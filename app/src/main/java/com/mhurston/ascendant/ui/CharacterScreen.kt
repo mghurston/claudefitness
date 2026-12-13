@@ -162,7 +162,7 @@ fun CharacterScreen(
         InfoRow("Lifetime miles walked", c.totalMiles.roundToInt().grouped())
         // What ENDURANCE is actually built from. Equal to the walked miles above until you log
         // cardio that isn't walking, then it pulls ahead by whatever that was worth.
-        InfoRow("Lifetime cardio (walk-equivalent)", "${c.enduranceMiles.roundToInt().grouped()} mi")
+        InfoRow("Lifetime cardio", "${c.enduranceMiles.roundToInt().grouped()} mi")
 
         Spacer(Modifier.height(20.dp))
         AboutSection()
@@ -354,8 +354,6 @@ private fun AboutSection() {
     }
 
     SectionHeader("About")
-    Caption("ASCENDANT turns your daily workouts into an anime RPG: every rep and mile " +
-        "becomes XP, levels, and ranks built from your real training.")
     Spacer(Modifier.height(10.dp))
     Button(
         onClick = { open("https://www.michaelghurston.com") },
@@ -414,25 +412,24 @@ private fun ExportSection(
     }
 
     SectionHeader("Backup & Export")
-    Caption("Your data is yours: export anytime. The CSV opens in any spreadsheet app.")
     Spacer(Modifier.height(8.dp))
     Button(
         onClick = { csvLauncher.launch("ascendant_export.csv") },
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = ManaPurple)
-    ) { Text("Export CSV (spreadsheet format)", fontWeight = FontWeight.Bold) }
+    ) { Text("Export spreadsheet", fontWeight = FontWeight.Bold) }
     Spacer(Modifier.height(8.dp))
     Button(
         onClick = { jsonLauncher.launch("ascendant_backup.json") },
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) { Text("Export JSON backup (everything)") }
+    ) { Text("Export full backup") }
     Spacer(Modifier.height(8.dp))
     Button(
         onClick = { confirmRestore = true },
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) { Text("Restore from JSON backup") }
+    ) { Text("Restore backup") }
 
     if (confirmRestore) {
         AlertDialog(
@@ -459,9 +456,12 @@ private fun AvatarChoice(label: String, selected: Boolean, modifier: Modifier = 
         modifier = modifier.height(40.dp),
         shape = RoundedCornerShape(10.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+        // Unselected choices are outlined so they read as buttons, not plain text.
+        border = if (selected) null else androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) ManaPurple else MaterialTheme.colorScheme.surface,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TextDim
+            containerColor = if (selected) ManaPurple else Color.Transparent,
+            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
         )
     ) {
         Text(
@@ -550,7 +550,9 @@ private fun InfoRow(label: String, value: String) {
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        BodyText(label, color = TextDim)
-        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        // Label wraps in the space left; the value never breaks across lines.
+        BodyText(label, Modifier.weight(1f).padding(end = 12.dp), color = TextDim)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false)
     }
 }

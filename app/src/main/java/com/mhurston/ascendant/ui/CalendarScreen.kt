@@ -184,14 +184,18 @@ fun CalendarScreen(
             com.mhurston.ascendant.domain.LogStats.summarize(month, today, state.dayData, state.profile)
         }
         val monthName = month.month.getDisplayName(TextStyle.FULL, monthLocale)
-        SectionHeader("$monthName stats")
+        InfoHeader("$monthName stats", "Reading these stats", listOf(
+            "App goal: your daily cardio calories against the app's target.",
+            "Doctor: cardio minutes and full-body days against the weekly guideline.",
+            "Full-body day: ${com.mhurston.ascendant.domain.Guideline.STRENGTH_DAY_MIN_REPS}+ reps each " +
+                "of upper body, lower body and core.",
+            "Weeks run Sunday to Saturday and show once they're over."
+        ))
         Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (summary.month == null) {
                 Caption("No finished, tracked days in $monthName.")
-            } else if (summary.lowestWeek == null) {
-                Caption("Weekly rows appear once a tracked Sun-Sat week in $monthName is over.")
-            } else {
+            } else if (summary.lowestWeek != null) {
                 if (summary.weekCount == 1) {
                     // One finished week is both the lowest and the highest: show it once.
                     StatsCard("Only finished week", summary.lowestWeek, weekly = true)
@@ -214,10 +218,6 @@ fun CalendarScreen(
         Spacer(Modifier.height(8.dp))
         if (last7 == null) Caption("Shows once a full day has been tracked.")
         else StatsCard("Last 7 days", last7, weekly = true)
-        // Said once for every card above, not repeated inside each one.
-        Spacer(Modifier.height(8.dp))
-        Caption("Full-body day: ${com.mhurston.ascendant.domain.Guideline.STRENGTH_DAY_MIN_REPS}+ " +
-            "reps each of upper body, lower body and core.")
 
         Spacer(Modifier.height(24.dp))
     }
@@ -653,7 +653,7 @@ private fun DayEditorDialog(
                     onSetWeight(kg)
                 }
                 SetValueRow(
-                    "Calories eaten (0 = fasted)",
+                    "Intake (kcal)",
                     if (carriedConsumed >= 0) carriedConsumed.toString() else "",
                     inherited = !consumedLoggedToday, decimal = false
                 ) { entered -> onSetConsumed(entered.toIntOrNull() ?: -1) }
@@ -866,8 +866,10 @@ private fun ReadOnlyRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
-        BodyText(label)
-        Text(value, style = MaterialTheme.typography.labelMedium, color = AuraCyan, fontWeight = FontWeight.Bold)
+        // Label wraps in the space left; the value never breaks across lines.
+        BodyText(label, Modifier.weight(1f).padding(end = 12.dp))
+        Text(value, style = MaterialTheme.typography.labelMedium, color = AuraCyan, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false)
     }
 }
 
